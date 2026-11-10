@@ -18,7 +18,11 @@ $$\bar{v}=\frac{v_0+v}{2}=\frac{x}{t}$$
 
 ### 模拟数学试卷
 
+<<<<<<< HEAD
 **示例数学** &copy; <example@example.com>
+=======
+[**翔文数学**](https://www.geogebra.org/u/kumath) &copy; <kumath@outlook.com>
+>>>>>>> 0b17c2458bbbf2a109ec02d587cb827deb34fc37
 
 #### 一、填空题（本大题共有 12 题，满分 54 分，第 1-6 题每题 4 分，第 7-12 题每题 5 分）
 

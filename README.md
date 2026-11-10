@@ -30,6 +30,10 @@
 | 能力 | 说明 |
 | --- | --- |
 | 中文排版 | 试卷样式：正文小四（12pt）/ 1.5 倍行距、英文优先 Times New Roman、中文宋体，标题黑体（h1 20pt 居中、h2 16pt 深蓝、h3 14pt），表格与图片样式针对中文试卷调校 |
+<<<<<<< HEAD
+=======
+| 数学公式 | `$...$`、`\(...\)`、`$$...$$`、`\[...\]` 四种 LaTeX 分隔符，KaTeX 服务端（Node 内）预渲染，不依赖浏览器 JS、不需要 LaTeX，公式字体随 PDF 嵌入 |
+>>>>>>> 0b17c2458bbbf2a109ec02d587cb827deb34fc37
 | 图片 | 支持 `<img src="img/1.png" height="150px">`，相对路径按 md 所在目录解析；整页扫描图自动缩放，单图不超过一页 |
 | 答题留白 | `$\[7em\]$`（LaTeX 换行留白写法）→ 精确 7em 空白的 CSS 块，可任意写 `\[12em\]` |
 | 换行控制 | 单换行、行尾双空格、行尾反斜杠、`<br>` 都渲染为换行（选择题 A./B./C./D. 逐行写即可）；`--no-soft-breaks` 可恢复「单换行并成空格」 |
@@ -38,9 +42,15 @@
 | 参数化排版 | 纸张、四边边距、正文字体、标题字体、字号、行距、强调色、缩放 |
 | 批量 | 一次传多个 md，`--out-dir` 统一输出 |
 | 可编程 | `require('md2pdf-cn').convert(file, opts)`，返回页数与告警 |
+<<<<<<< HEAD
 | 数学排版 | 支持 `$…$`、`\(…\)`（行内）与 `$$…$$`、`\[…\]`（行间）四种分隔符，KaTeX 在 Node 内服务端预渲染（不依赖浏览器 JS、不需要 LaTeX，公式字体随 PDF 嵌入）；行内 `\dfrac` 保持 display 大分式（不降级为 `\frac`）；含分式的行内公式整体微抬 0.1em，使分数线对齐**中文字面视觉中线**；行间公式保持 TeX 数学轴对齐 |
 | 带圈数字容错 | 公式里的 `\boxed{①②③}`、`\text{①}` 等 KaTeX 没有字形的字符，自动改用 HTML 文本框（`.ans-box`）渲染，不再打印 `No character metrics` 警告、盒子也不会塌成一条竖线 |
 | 可自检 | `npm test` 覆盖公式、单换行、图片、留白几何、页眉页脚坐标、字号/边距参数、字体与分式对齐、DSH 插件等（当前断言数与明细见 [CHANGELOG.md](CHANGELOG.md)） |
+=======
+| 数学排版 | KaTeX 服务端预渲染 `$…$` / `$$…$$` / `\(…\)` / `\[…\]`；行内 `\dfrac` 保持 display 大分式（不降级为 `\frac`）；含分式的行内公式整体微抬 0.1em，使分数线对齐**中文字面视觉中线**；行间公式保持 TeX 数学轴对齐 |
+| 带圈数字容错 | 公式里的 `\boxed{①②③}`、`\text{①}` 等 KaTeX 没有字形的字符，自动改用 HTML 文本框（`.ans-box`）渲染，不再打印 `No character metrics` 警告、盒子也不会塌成一条竖线 |
+| 可自检 | `npm test` 共 49 项断言（公式分隔符、单换行/选项逐行、图片、留白几何、页眉页脚坐标、字号/边距参数生效等） |
+>>>>>>> 0b17c2458bbbf2a109ec02d587cb827deb34fc37
 
 ## 环境要求
 
@@ -55,7 +65,11 @@ cd md2pdf
 npm install --no-audit --no-fund
 ```
 
+<<<<<<< HEAD
 若 npm 因只读目录报 `npm error rofs ... ~/.npm/_logs`，把缓存/日志指到工作目录：
+=======
+若 npm 因只读目录报 `npm error rofs ... /home/<user>/.npm/_logs`，把缓存/日志指到工作目录：
+>>>>>>> 0b17c2458bbbf2a109ec02d587cb827deb34fc37
 
 ```bash
 npm_config_cache=$PWD/.npmcache npm_config_logs_dir=$PWD/.npmlogs \
@@ -229,15 +243,22 @@ console.log(r.pages, r.warnings);   // 页数、告警（如缺失图片）
 
 ### 安装
 
+<<<<<<< HEAD
 > 说明：本文档与代码仓库只使用占位路径与示例值，不包含任何密钥、令牌、密码、账号或个人联系方式。
 
+=======
+>>>>>>> 0b17c2458bbbf2a109ec02d587cb827deb34fc37
 方式 A：本地路径（开发调试）
 
 ```bash
 # dsh plugin 内部转发给 pnpm；本机没有 pnpm 时先装一个：
 #   npm i -g pnpm        或        corepack enable pnpm
 
+<<<<<<< HEAD
 dsh plugin --profile web add /path/to/md2pdf
+=======
+dsh plugin --profile web add /home/kumath/aiphys/g10phys/md2pdf
+>>>>>>> 0b17c2458bbbf2a109ec02d587cb827deb34fc37
 ```
 
 再把包名登记到该 profile `package.json` 的 bundle 列表：
@@ -245,7 +266,11 @@ dsh plugin --profile web add /path/to/md2pdf
 ```json
 {
   "dsh": { "profile": { "bundles": ["@deepseek-ai/dsh-base", "@deepseek-ai/dsh-web-app", "md2pdf-cn"] } },
+<<<<<<< HEAD
   "dependencies": { "md2pdf-cn": "file:/path/to/md2pdf" }
+=======
+  "dependencies": { "md2pdf-cn": "file:/home/kumath/aiphys/g10phys/md2pdf" }
+>>>>>>> 0b17c2458bbbf2a109ec02d587cb827deb34fc37
 }
 ```
 
@@ -253,7 +278,11 @@ dsh plugin --profile web add /path/to/md2pdf
 
 ```bash
 dsh plugin --profile web add md2pdf-cn
+<<<<<<< HEAD
 # 或 dsh plugin --profile web add gitee:<your-gitee-user>/md2pdf   # pnpm 支持 git 依赖
+=======
+# 或 dsh plugin --profile web add gitee:kumath/md2pdf   # pnpm 支持 git 依赖
+>>>>>>> 0b17c2458bbbf2a109ec02d587cb827deb34fc37
 ```
 
 重启 profile（web profile 开着 HMR 时会自动重载）。确认挂载：
@@ -280,7 +309,11 @@ profile 自己的 patch 层可以给这一行加配置（`cordis.patch.yml` 中�
 - id: md2pdf-cn
   name: md2pdf-cn
   config:
+<<<<<<< HEAD
     chromePath: ~/.cache/ms-playwright/chromium-XXXX/chrome-linux64/chrome
+=======
+    chromePath: /home/kumath/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome
+>>>>>>> 0b17c2458bbbf2a109ec02d587cb827deb34fc37
     workDir: /tmp/md2pdf-host
 ```
 
@@ -304,6 +337,7 @@ profile 自己的 patch 层可以给这一行加配置（`cordis.patch.yml` 中�
 npm test        # 或 bash test/run.sh
 ```
 
+<<<<<<< HEAD
 断言按功能分组：基本转换/页眉页脚、公式、表格、图片、留白几何、参数生效（纸张/字号/边距）、批量与错误处理、单换行、字体与分式对齐、带圈数字、DSH 插件。全部通过才算通过。
 
 **各版本的断言数量与分组明细见 [CHANGELOG.md](CHANGELOG.md)**（当前版本见文首版本号）。
@@ -318,6 +352,47 @@ npm test        # 或 bash test/run.sh
 - `七宝中学高一物理10月考.pdf`
 
 各文档的页数、体积与校验数据见 [CHANGELOG.md](CHANGELOG.md) 附录 B（随版本更新）。
+=======
+**49 项断言，覆盖 14 组，全部通过**：
+
+| 组 | 断言 |
+| --- | --- |
+| 1 基本转换 / 页眉页脚 | 生成 PDF、页数 ≥ 2；`pdftotext -bbox` 中 y<40pt 区域有页眉文字，右页眉 xMin>300；页脚含「第 1 页 / 共 N 页」 |
+| 2 公式 | PDF 嵌入 KaTeX 字体；无 `@@MATH` 占位符残留、无 U+FFFD；`\(v=v_0+at\)` 已渲染（无原文残留）；`$$…$$` 与 `\[…\]` 生成 ≥ 2 个块级 `.math-display`；无 KaTeX 解析错误 |
+| 3 表格 | 表头与「重力加速度 / 9.8」等单元格文字存在 |
+| 4 图片 | PDF 内嵌图片 ≥ 2 个对象；缺失图片产生告警 |
+| 5 留白 | 生成 `<div class="blank" style="height:7em">`；`pdftotext -bbox` 实测段落间空白 ≈ 7em（12pt 下约 76–84pt） |
+| 6 关闭页眉页脚 | `--no-header --no-footer` 后无页码 |
+| 7 纸张 / 字号 / 边距 | `--page A3` 宽度 ≈ 842pt；`--font-size 9pt` 后字高由 11.56pt 降到 8.67pt；`--margin 30mm` 后正文 xMin≈85.5pt |
+| 8 批量 | `--out-dir` 输出数量正确 |
+| 9 错误处理 | 输入不存在、未知选项 → 退出码非 0 |
+| 10 帮助 | `--help` / `--version` 可运行 |
+| 11 换行 | `breaks.md` 单换行/双空格生成 `<br>`（≥5 处）；PDF 中 A./B./C./D. 各自独占一行（y 递增、行距 18pt）；`--no-soft-breaks` 后选项间不再有 `<br>`；真实样张 sample.md 含 7 处单换行 |
+| 12 字体与分式对齐 | 正文中文为 SimSun（宋体）、标题为 SimHei（黑体）；默认字高对应小四 12pt；`\dfrac` 行内分式墨迹高度 ≥20pt（大分式）、`\frac` <15pt（小分式）；两者分数线相对中文字面中线的偏差均 ≤1.2pt；含分式的行内公式带 `.math-lift` 包装 |
+| 13 带圈数字 | `\boxed{①②③}` / `\boxed{②}` 改成 `.ans-box`（2 个）并保留文字；日志中无 `No character metrics`、有中文提示；600dpi 光栅确认左右边框已画出（helper_ans_box.py）；普通 `\boxed{1}` 仍由 KaTeX 渲染 |
+| 14 DSH 插件 | 插件入口导出 `name`/`inject`/`apply`；`apply` 注册 `md2pdf_convert`；工具参数含 `input` 必填与 `page_size` 枚举；真实转换 `sample.md` 生成 PDF（页数 ≥1）；显式 `title`/`--no-header`/A3 可用；输入不存在、缺 `input`、非法 `page_size` 均报错 |
+
+辅助脚本：`test/helper_blank_gap.py` 用 `pdftotext -bbox` 按页解析坐标，量出两个段落标记之间的真实留白高度（注意必须用测试生成的 `$OUT/sample.pdf`，无标题变体可能把整段留白挤到页边界）；`test/helper_text_height.py` 统计中位字高，验证 `--font-size` 真正生效；`test/helper_line_breaks.py` 检查 PDF 里 A./B./C./D. 是否逐行排列；`test/helper_frac_align.py` 用 600dpi 光栅 + `pdftotext -bbox` 量出分式墨迹高度、分数线位置与同排中文字面视觉中线的偏差（`--check=big|small` 直接判定）。`test/helper_ans_box.py` 找到 PDF 中含带圈数字的词，在 600dpi 光栅里检测左右竖直边框，确认 `.ans-box` 真的框住了文字（`--check` 直接判定）。
+
+## 真实文档验证
+
+用本工具把三份真实试卷和一份自检样张（含公式、表格、答题留白、1200px 整页扫描图）转成 PDF：
+
+| 输入 md | 页数 | 体积 | 文本行数 | 说明 |
+| --- | --- | --- | --- | --- |
+| test/fixtures/sample.md | 5 | 916 KB | 239 | 数学试卷（21 题，选择/填空/解答，13em/15em 作答留白）+ 全部特性自检 |
+| 交附2026年高一物理调研测试卷.md | 4 | 1.6 MB | 225 | 与 reportlab 手工版页数一致 |
+| 交附高一物理期中考试卷.md | 7 | 2.9 MB | 316 | 表格（钩码/弹簧长度数据）正常 |
+| 七宝中学高一物理10月考_试卷与答案.md | 17 | 6.4 MB | 431 | 后半部分为整页答案扫描图（850×1202，122 ppi） |
+
+校验方式与结果：
+
+- `pdftotext` 中 `@@MATH` 与 U+FFFD 残留均为 **0**；
+- 页眉 / 页脚按坐标定位（y<40pt / y>790pt）均存在，右页眉 xMin≈516pt；
+- 72 dpi 光栅化统计墨迹位置：正文 x 范围 45–550pt（A4 + 16mm 边距），页眉页脚落在上下页边距区；
+- 渲染交叉验证：PDFium（pypdfium2）、MuPDF（mutool / PyMuPDF）、poppler 三套渲染器结果一致（图片、渐变、bbox 正确）；
+- 转换耗时：6–25 KB 文档 ≈ 1.0 s（含启动 Chromium）。
+>>>>>>> 0b17c2458bbbf2a109ec02d587cb827deb34fc37
 
 ## 已知限制与 FAQ
 
@@ -342,7 +417,11 @@ md2pdf/
 │   └── index.js           主流程 convert() / htmlToPdf()
 ├── assets/print.css       打印版式（高考数学试卷样式）
 ├── test/
+<<<<<<< HEAD
 │   ├── run.sh             测试主脚本（各版本断言数见 CHANGELOG）
+=======
+│   ├── run.sh             49 项测试
+>>>>>>> 0b17c2458bbbf2a109ec02d587cb827deb34fc37
 │   ├── helper_blank_gap.py 留白几何测量
 │   ├── helper_text_height.py 字高测量
 │   ├── helper_line_breaks.py 选项逐行检查
@@ -351,6 +430,7 @@ md2pdf/
 │   ├── helper_ans_box.py  带圈数字文本框边框检测
 │   └── fixtures/          sample.md、breaks.md、frac_dfrac.md、frac_frac.md、boxed.md、pic.png
 ├── examples/              真实文档转换结果（4 个 PDF）
+<<<<<<< HEAD
 ├── CHANGELOG.md           更新记录（版本节点、时间、变化）
 └── package.json
 ```
@@ -358,6 +438,19 @@ md2pdf/
 ## 版本历史
 
 更新内容按时间记录在 **[CHANGELOG.md](CHANGELOG.md)**；本 README 只描述当前稳定行为。
+=======
+└── package.json
+```
+
+## 变更记录
+
+- **v1.5.0**：新增 **DSH 插件**支持 —— `lib/dsh-plugin.mjs` 导出 `name`/`inject`/`apply`，注册模型工具 `md2pdf_convert`；`cordis.patch.yml` + `package.json` 的 `dsh.bundle.patch` 使其可作为 profile bundle 安装；`engines.dsh` 限定兼容版本；新增离线单测 `test/plugin.test.mjs`，测试 46 → 49 项（第 14 组）。
+- **v1.4.0**：公式里的带圈数字（`\boxed{①②③}`、`\text{①}`）改用 HTML 文本框 `.ans-box` 渲染 —— KaTeX 字体没有这些字形，原先会打印 `No character metrics for '①' in style 'Main-Regular' and mode 'text'` 并把 `\boxed` 的边框宽度按 0 计算（实际渲染成一条竖线、文字溢出）；现在自动回退并在日志给出中文提示，普通 `\boxed{1}` 不受影响；测试 39 → 46 项（新增第 13 组、`boxed.md`、`helper_ans_box.py`）。
+- **v1.3.0**：正文默认小四号宋体（12pt SimSun）+ 标题黑体经 `pdffonts` 断言守护；行内 `\dfrac` 保持 display 大分式（去掉 `\dfrac→\frac` 宏），含分式的行内公式加 `.math-lift` 包装整体微抬 0.1em，使分数线对齐中文字面视觉中线（`\dfrac` 偏差 ≈0.1pt、`\frac` ≈0.7pt）；英文/中文字体栈去掉多余 `serif` 兜底；测试 33 → 39 项（新增字体与分式对齐组、`helper_frac_align.py` 与两个分式 fixture）。
+- **v1.2.0**：支持单换行（`breaks: true`），选择题选项逐行写即成多行；行尾双空格、行尾反斜杠、`<br>` 一并生效；独占一行的公式/留白占位符自动转为独立段落；新增 `--no-soft-breaks`；测试 29 → 33 项（新增换行组与 `helper_line_breaks.py`）。
+- **v1.1.0**：新增 LaTeX 标准分隔符 `\(...\)`（行内）与 `\[...\]`（行间）；代码块/行内代码内的公式标记不再误解析；样式表与 CLI 参数打通（`--font-size/--line-height/--margin/--body-font/--heading-font` 生效，默认 12pt / 1.5 行距）；测试 24 → 29 项。
+- **v1.0.0**：首个版本，md → HTML → 无头 Chromium PDF，24 项测试。
+>>>>>>> 0b17c2458bbbf2a109ec02d587cb827deb34fc37
 
 ## License
 

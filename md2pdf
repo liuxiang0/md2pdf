@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# md2pdf 便捷入口：./md2pdf input.md -o out.pdf
+set -euo pipefail
+DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+exec node "$DIR/bin/md2pdf.js" "$@"

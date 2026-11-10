@@ -1,0 +1,15 @@
+# md2pdf-cn 作为 DSH 插件（bundle 层）的插入声明。
+#
+# 当某个 profile 的 package.json 在 `dsh.profile.bundles` 里列出本包时，
+# DSH 会读取这个文件，并把下面这一行插入插件配置树：
+#   - id   profile 自己的 patch 层用来禁用的 identifier（如 `- id: md2pdf-cn ... disable`）
+#   - name 必须是已安装的包名（这里与 package.json 的 name 一致）
+#
+# 这一行挂载 Host 半部：注册模型工具 `md2pdf_convert`，卸载时自动注销。
+# 可选配置（直接写在这一行的 config 下）：
+#   chromePath  Chromium/Chrome 可执行文件（省略则自动探测）
+#   workDir     中间 HTML 的临时目录（默认系统临时目录下的 md2pdf-host）
+#   workspaceRoot  覆盖会话工作目录（一般不需要）
+- insert:
+    - id: md2pdf-cn
+      name: 'md2pdf-cn'

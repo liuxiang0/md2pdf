@@ -102,6 +102,13 @@ h5, h6 {
   color: var(--ink);
 }
 
+/* 整段加粗的“大题标题”段落（如 **三、计算题：**）：
+   与后续内容保持在同一页，避免标题孤立在页尾 */
+p:has(> strong:only-child) {
+  break-after: avoid-page;
+  page-break-after: avoid;
+}
+
 /* 3. 数学内容与特殊元素 */
 /* 数学变量斜体 (依赖KaTeX/MathJax自动处理，此处为纯文本兜底) */
 em, .math-inline {

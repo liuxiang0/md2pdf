@@ -1,0 +1,25 @@
+# 依赖与构建缓存
+node_modules/
+.npmcache/
+.npmlogs/
+.pylibs/
+
+# 测试与调试产物
+test_out/
+.cache/
+*.log
+
+# 本地临时 DSH profile
+.dsh-test/
+
+# 打包产物
+*.zip
+
+# 编辑器 / 系统残留
+.venv/
+.DS_Store
+Thumbs.db
+
+# 用户另存的 CSS 副本（不是项目文件）
+assets/print - 副本.css
+assets/*Zone.Identifier

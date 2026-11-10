@@ -1,0 +1,62 @@
+{
+  "name": "md2pdf-cn",
+  "version": "1.5.0",
+  "description": "Markdown → HTML → CSS → headless Chromium(Playwright) → PDF，面向中文试卷/讲义排版；同时是 DSH（DeepSeek Harness）插件（工具 md2pdf_convert）",
+  "type": "commonjs",
+  "main": "lib/dsh-plugin.mjs",
+  "exports": {
+    ".": {
+      "import": "./lib/dsh-plugin.mjs",
+      "require": "./lib/index.js"
+    },
+    "./plugin": "./lib/dsh-plugin.mjs",
+    "./core": "./lib/index.js",
+    "./cli": "./bin/md2pdf.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "md2pdf": "bin/md2pdf.js"
+  },
+  "scripts": {
+    "test": "bash test/run.sh",
+    "test:plugin": "node test/plugin.test.mjs",
+    "demo": "node bin/md2pdf.js test/fixtures/sample.md -o examples/sample.pdf"
+  },
+  "engines": {
+    "node": ">=18",
+    "dsh": ">=0.2.0-rc.2 <0.3.0-0"
+  },
+  "keywords": [
+    "markdown",
+    "pdf",
+    "playwright",
+    "chromium",
+    "katex",
+    "chinese",
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "plugin"
+  ],
+  "files": [
+    "bin/md2pdf.js",
+    "lib/*.js",
+    "lib/*.mjs",
+    "assets/print.css",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "katex": "^0.16.47",
+    "markdown-it": "^14.3.3",
+    "playwright-core": "1.49"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

@@ -58,6 +58,24 @@ check('工具参数含 page_size 枚举', () => {
   const size = registered.parameters.properties.page_size;
   assert.ok(size && Array.isArray(size.enum) && size.enum.includes('A4'));
 });
+check('工具声明了 output 契约（schema + render）', () => {
+  assert.ok(registered.output && typeof registered.output.render === 'function');
+  assert.deepEqual(registered.output.schema, { type: 'string' });
+  assert.deepEqual(registered.output.render({}, 'hello'), [{ type: 'text', text: 'hello' }]);
+});
+check('工具参数含 scale（数字）', () => {
+  assert.equal(registered.parameters.properties.scale.type, 'number');
+});
+check('collectDefaults 合并 defaults 与顶层配置（含别名）', () => {
+  const merged = mod.collectDefaults({
+    chromePath: '/x/chrome',
+    'header-right': '顶层页眉',
+    defaults: { scale: 0.8, header_right: '默认页眉', pageSize: 'A3' },
+  });
+  assert.equal(merged.scale, 0.8);
+  assert.equal(merged.header_right, '默认页眉'); // defaults 优先于顶层
+  assert.ok(!('chromePath' in merged));
+});
 
 const exec = { agent: { session: { header: { cwd: ROOT } } } };
 
@@ -86,6 +104,24 @@ await checkAsync('显式 title / 无页眉页脚 / A3 参数可用', async () =>
   );
   assert.match(text, /已生成 PDF：/);
   assert.ok(text.includes('sample_a3.pdf'));
+});
+
+await checkAsync('插件配置的 defaults 生效（A5 纸张）', async () => {
+  let registered2 = null;
+  mod.apply(
+    { tools: { register(def) { registered2 = def; return () => {}; } } },
+    { defaults: { page_size: 'A5', no_footer: true } },
+  );
+  const text = await registered2.execute(
+    { input: 'test/fixtures/sample.md', output: 'test_out/plugin/sample_a5.pdf' },
+    exec,
+  );
+  assert.match(text, /已生成 PDF：/);
+  const bytes = fs.readFileSync(path.join(OUT, 'sample_a5.pdf'));
+  const mediaBox = /\/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]/.exec(bytes.toString('latin1'));
+  assert.ok(mediaBox, 'PDF 中未找到 MediaBox');
+  const width = Number(mediaBox[1]);
+  assert.ok(Math.abs(width - 419.53) < 3, `期望 A5 宽度约 419.5pt，实际 ${width}`);
 });
 
 await checkAsync('输入不存在时报错', async () => {

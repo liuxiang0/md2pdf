@@ -165,6 +165,18 @@ check "插件契约 + 工具执行（node test/plugin.test.mjs）" "[ $PG -eq 0 
 check "插件测试无失败项" "grep -q '0 失败' '$OUT/plugin.log'"
 check "插件导出 name/inject/apply" "grep -q 'md2pdf-cn' '$OUT/plugin.log'"
 
+echo "== 15. Windows 行尾（CRLF）归一化 =="
+$MD2PDF "$FIX/crlf.md" -o "$OUT/crlf.pdf" --no-header --no-footer >"$OUT/crlf.log" 2>&1
+check "CRLF 文件转换成功" "[ -s '$OUT/crlf.pdf' ]"
+CT=$(pdftotext "$OUT/crlf.pdf" - 2>/dev/null)
+check "CRLF 下自动识别标题" "grep -q '行尾归一测试标题' <<<\"\$CT\""
+check "PDF 元数据标题正确" "pdfinfo '$OUT/crlf.pdf' | grep -q '行尾归一测试标题'"
+$MD2PDF "$FIX/crlf.md" -o "$OUT/crlf_title.pdf" --title "行尾归一测试标题" --no-header --no-footer >/dev/null 2>&1
+CT2=$(pdftotext "$OUT/crlf_title.pdf" - 2>/dev/null)
+CNT=$(grep -o '行尾归一测试标题' <<<"$CT2" | wc -l)
+check "CRLF 下显式 --title 去重（标题出现 ${CNT:-0} 次）" "[ ${CNT:-0} -eq 1 ]"
+check "CRLF 下正文与二级标题保留" "grep -q '这是正文第一段' <<<\"\$CT2\" && grep -q '小节内容' <<<\"\$CT2\""
+
 echo
 printf '结果：\033[32m%d 通过\033[0m，\033[31m%d 失败\033[0m\n' "$PASS" "$FAIL"
 [ "$FAIL" -eq 0 ]

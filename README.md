@@ -268,7 +268,7 @@ dsh --profile web --dump-config-schema | grep -A3 md2pdf-cn
 - `input`（必填）要转换的 md 路径（相对会话工作目录或绝对路径）
 - `output` PDF 路径；省略则与 md 同目录同名
 - `title` / `subtitle`、`page_size`、`margin`、`header` / `header_right` / `footer`、`no_header` / `no_footer` / `no_page_numbers`
-- `body_font` / `heading_font` / `font_size` / `line_height` / `accent`、`keep_html`、`soft_breaks`、`chrome`
+- `body_font` / `heading_font` / `font_size` / `line_height` / `accent`、`keep_html`、`soft_breaks`、`scale`、`chrome`
 
 返回文本：PDF 路径、页数、耗时、告警（缺失图片、工作目录外路径等）。
 
@@ -282,13 +282,22 @@ profile 自己的 patch 层可以给这一行加配置（`cordis.patch.yml` 中�
   config:
     chromePath: ~/.cache/ms-playwright/chromium-XXXX/chrome-linux64/chrome
     workDir: /tmp/md2pdf-host
+    # 给每次调用铺底的默认参数（键名同工具参数，或用 header-right / pageSize 等别名）
+    defaults:
+      scale: 0.8
+      header_right: "数学"
 ```
 
 | 键 | 说明 |
 | --- | --- |
-| `chromePath` | Chromium/Chrome 可执行文件；省略则自动探测（playwright 缓存 → 系统 Chrome） |
-| `workDir` | 中间 HTML 的临时目录，默认 `<系统临时目录>/md2pdf-host` |
+| `chromePath` | Chromium/Chrome 可执行文件；省略则自动探测（playwright 缓存 → 系统 Chrome）。支持 `~/...` |
+| `workDir` | 中间 HTML 的临时目录，默认 `<系统临时目录>/md2pdf-host`。支持 `~/...` |
 | `workspaceRoot` | 覆盖会话工作目录（一般不需要） |
+| `defaults`（或直接写在 `config` 顶层的同名键） | 每次调用 `md2pdf_convert` 的默认参数：`title`、`subtitle`、`page_size`、`margin`、`header`、`header_right`、`footer`、`no_header`、`no_footer`、`no_page_numbers`、`body_font`、`heading_font`、`font_size`、`line_height`、`accent`、`keep_html`、`soft_breaks`、`scale`、`chrome`。调用时显式给出的参数会覆盖这里的默认值 |
+
+改完 **必须重启 dsh 宿主**（`systemctl --user restart dsh-web`）才会重新加载配置；`cordis.patch.yml` 是启动时读取的。
+
+> 兼容性：dsh `0.2.2` 起要求工具声明 `output { schema, render }`。v1.5.2 已补齐该契约；旧版 v1.5.1 在 0.2.2-rc.1 上会在加载时报 `tool "md2pdf_convert" must declare output ...`，工具不会注册。
 
 前提：DSH 宿主进程能启动 headless Chromium。`playwright-core` 已是本包 dependencies；Chromium 本体可用 `npx playwright install chromium` 或系统 Chrome（`chromePath`）。
 
@@ -328,6 +337,7 @@ npm test        # 或 bash test/run.sh
 - **字体**：默认 `SimSun` / `SimHei`，Linux 上若没有这两族字体，请用 `--body-font` / `--heading-font` 指定已装字体（如 `Noto Serif CJK SC`），或用 `fc-list :lang=zh` 查看。
 - **不要用 `chrome --headless --print-to-pdf`**：本机该 CLI 会挂起，这也是本工具选择 Playwright `page.pdf()` 的原因（实测 300ms–1s）。
 - **首标题去重**：显式传 `--title` 时，md 里与标题重复的首个一级标题会被自动删除；紧随其后的 `<center>…</center>` 会自动变成副标题。
+- **Windows 行尾（CRLF）**：v1.5.3 起读取 Markdown 时自动把 `\r\n` / `\r` 归一为 `\n`；此前 CRLF 文件会让标题识别与首标题去重失效（标题重复出现、`<center>` 副标题丢失），无需再手动转换行尾。
 
 ## 目录结构
 

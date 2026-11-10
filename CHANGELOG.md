@@ -6,6 +6,29 @@ README 只放稳定的核心说明；**新增功能、修复、测试数量、�
 
 ---
 
+## [v1.5.3] — 2026-11-10
+
+### 修复
+- **Windows 行尾（CRLF）兼容**：`convert()` 读取 Markdown 时把 `\r\n` 及单独的 `\r` 统一归一为 `\n`。此前 CRLF 文件会让 `guessTitle` / `stripLeadingHeading` 里的 `^\s{0,3}#{1,6}\s+(.+)$` 失效（JS 正则的 `.` 不匹配 `\r`），表现为：`title` 元数据取不到、显式 `--title` 时正文首个标题删不掉（重复出现）、紧随其后的 `<center>…</center>` 副标题识别失败。
+
+### 校验
+- `bash test/run.sh` → **54/54 通过**（新增第 15 组 CRLF 用例：自动标题、PDF 元数据、`--title` 去重、正文/二级标题保留）。
+- 真实文件验证：`/home/kumath/aimath/grade6/上海市六年级数学期中模拟测试卷1.md`（163 行 CRLF）转换后 `pdfinfo` 的 Title 为「上海市六年级数学期中模拟测试卷1」，不再是 `document`。
+
+## [v1.5.2] — 2026-11-10
+
+### 修复
+- **DSH 0.2.2 工具契约**：`ctx.tools.register()` 自 dsh 0.2.2 起要求每个工具声明 `output { schema, render, presentationMeta? }`；v1.5.1 缺少该字段，加载时抛 `TypeError: tool "md2pdf_convert" must declare output ...`，插件整体不生效。本版补上 `output: { schema: { type: 'string' }, render: ... }`（`execute` 仍返回文本摘要，行为与旧版一致）。
+
+### 新增
+- **插件默认参数**：`config.defaults`（或 `config` 顶层的同名键）可为每次 `md2pdf_convert` 调用铺底，键名同工具参数，另支持 `header-right` / `pageSize` / `headerRight` 等别名；单次调用显式参数优先。
+- 工具新增 `scale` 参数（等价 CLI `--scale`），并允许在插件配置里设默认值。
+- 插件配置的 `chromePath` / `workDir` 支持 `~/...` 展开（此前会因路径不存在静默回退自动探测）。
+
+### 校验
+- `node test/plugin.test.mjs` → 15/15 通过（新增 output 契约、`collectDefaults`、`scale`、A5 默认纸张四个用例）。
+- `bash test/run.sh` → 49/49 通过。
+
 ## [v1.5.1] — 2026-11-10
 
 ### 变更

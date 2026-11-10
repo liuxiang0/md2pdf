@@ -1,6 +1,6 @@
 {
   "name": "md2pdf-cn",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "description": "Markdown → HTML → CSS → headless Chromium(Playwright) → PDF，面向中文试卷/讲义排版；同时是 DSH（DeepSeek Harness）插件（工具 md2pdf_convert）",
   "type": "commonjs",
   "main": "lib/dsh-plugin.mjs",
@@ -46,6 +46,7 @@
     "assets/print.css",
     "cordis.patch.yml",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE"
   ],
   "license": "MIT",

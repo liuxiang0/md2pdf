@@ -1,0 +1,144 @@
+# 更新记录（CHANGELOG）
+
+本文件记录 md2pdf-cn 每个版本的变化节点与时间（北京时间，UTC+8）。版本号遵循语义化版本：`MAJOR.MINOR.PATCH`。
+
+README 只放稳定的核心说明；**新增功能、修复、测试数量、样例数据等变化都记在这里**。发版时在顶部追加新条目，并同步 `package.json` 的 `version`。
+
+---
+
+## [v1.5.1] — 2026-11-10
+
+### 变更
+- **隐私脱敏**：README 不再出现真实家目录、账号与邮箱，统一改为占位路径（`/path/to/md2pdf`、`~/.cache/ms-playwright/...`、`gitee:<your-gitee-user>/md2pdf`）。
+- `LICENSE` 版权署名由个人用户名改为 `The md2pdf-cn Authors`。
+- 自检样张 `test/fixtures/sample.md` 页脚由真实姓名/主页/邮箱改为 `示例数学 <example@example.com>`；据此重新生成 `examples/sample.pdf`。
+- README 精简：详细测试清单、真实文档验证数据、版本历史移入本文件；README 只保留架构、安装、选项、扩展、接口、插件等稳定内容。
+- `package.json` 的 `files` 增加 `CHANGELOG.md`。
+
+### 校验
+- `bash test/run.sh` → 49/49 通过；干净目录解压 zip 复跑 49/49；整棵树与 zip 扫描账号/邮箱/令牌类字符串 0 命中。
+
+---
+
+## [v1.5.0] — 2026-11-10
+
+### 新增
+- **DSH 插件（DeepSeek Harness bundle）**：
+  - `lib/dsh-plugin.mjs`：导出 `name` / `inject = ['tools']` / `apply(ctx, config)`，注册模型工具 `md2pdf_convert`；工作目录取 `exec.agent.session.header.cwd`，取不到退回 `process.cwd()`。
+  - `cordis.patch.yml`：`- insert: - id: md2pdf-cn  name: 'md2pdf-cn'`；支持 `chromePath` / `workDir` / `workspaceRoot` 配置。
+  - `package.json`：`dsh.bundle.patch`、`main` 指向插件入口、`exports` 同时暴露 CLI/核心库/`./cordis.patch.yml`、`engines.dsh` 限定 `>=0.2.0-rc.2 <0.3.0-0`。
+  - `test/plugin.test.mjs`：不启动 DSH 的离线单测 11 项（导出契约、工具名/参数、真实转换、错误路径）。
+- `LICENSE`（MIT）、`.gitignore`；本地 git 仓库初始化（`main` 分支，remote `gitee.com/kumath/md2pdf`）。
+- 测试由 46 项增至 **49 项 / 14 组**（新增第 14 组 DSH 插件）。
+
+### 验证
+- `dsh --dump-config` 在临时 profile 中出现 `- id: md2pdf-cn`；`--dump-config-schema` 诊断为空；包可被 `import('md2pdf-cn')` 解析。
+
+---
+
+## [v1.4.0] — 2026-11-10
+
+### 修复
+- **公式中的带圈数字**（`\boxed{①②③}`、`\text{①}` 等）：KaTeX 的 `KaTeX_Main-Regular` 没有这些字形，原先会打印
+  `No character metrics for '①' in style 'Main-Regular' and mode 'text'`，并把 `\boxed` 的边框宽度按 0 计算（渲染成一条竖线、文字溢出）。
+  - 新增 `TEXT_GLYPH` 正则与 `safeTextMath()`：整体是 `\boxed{…}` 且含带圈字符 → `<span class="ans-box">`；`\text{…}` → 纯文本；返回 `null` 才交给 KaTeX。
+  - `extractMath(md, warnings)` 统计回退处数，日志给出中文提示。
+  - 样式表新增 `.ans-box`；普通 `\boxed{1}` 仍由 KaTeX 渲染。
+
+### 测试
+- 新增 `test/fixtures/boxed.md` 与 `test/helper_ans_box.py`（600dpi 光栅检测左右边框）；第 13 组 7 项断言。
+- 测试 39 → **46 项 / 13 组**。
+
+---
+
+## [v1.3.0] — 2026-11-09
+
+### 变更
+- **行内 `\dfrac` 不再降级**：删除 `macros` 里的 `\dfrac → \frac`（仅保留 `\tfrac → \frac`），行内也能出现 display 大分式。
+- **中文与行内公式垂直对齐**：新增 `FRAC_RE` 与 `inlineMath()`，含分式的行内公式包裹 `.math-lift`，CSS 整体微抬 `top: -0.1em`，使分数线对齐中文字面视觉中线；行间公式不加包装，保持 TeX 数学轴。
+- 字体栈去掉尾部 `serif` 兜底，保证中文直接落到 SimSun。
+
+### 测试
+- 新增 `test/fixtures/frac_dfrac.md`、`frac_frac.md` 与 `test/helper_frac_align.py`（600dpi 光栅 + `pdftotext -bbox` 量分式墨迹/分数线）。
+- 第 12 组 6 项断言：正文 SimSun、标题 SimHei、默认小四 12pt、`\dfrac`/`\frac` 尺寸与对齐（偏差实测 −0.41 / −0.06 / +0.67pt）。
+- 测试 33 → **39 项 / 12 组**。
+
+---
+
+## [v1.2.0] — 2026-11-09
+
+### 新增
+- **单换行支持**：`breaks: true`，选择题 A./B./C./D. 逐行写即成多行；行尾双空格、行尾反斜杠、`<br>` 一并生效。
+- 独占一行的公式/留白占位符自动整理为独立段落（否则单换行会把它们并入相邻段落，行间公式高度失真）。
+- `--no-soft-breaks`：恢复「单换行并成空格」，适合硬折行散文。
+
+### 测试
+- 新增 `test/fixtures/breaks.md` 与 `test/helper_line_breaks.py`（按页 bbox 检查选项逐行、行距 18pt）。
+- 第 11 组 4 项断言；测试 29 → **33 项 / 11 组**。
+
+---
+
+## [v1.1.0] — 2026-11-09
+
+### 新增
+- **LaTeX 标准分隔符**：`\(...\)` 行内、`\[...\]` 行间；代码块/行内代码内的公式标记不再误解析（`@@CODE` 保护）；行间公式输出 `.math-display` 块。
+- **样式与 CLI 参数打通**：`--font-size`、`--line-height`、`--margin`、`--body-font`、`--heading-font` 生效（原先被 `@media print` 里的固定 12pt 与 `@page { margin }` 覆盖）。
+- 打印样式切换为「高考数学试卷样式」：正文小四宋体 12pt / 1.5 行距、标题黑体、正文两端对齐；模板注入 `--font-cn` / `--font-en` / `--font-hei`。
+
+### 测试
+- 新增 `test/helper_text_height.py`（中位字高）；第 7 组扩展字号/边距断言。
+- 测试 24 → **29 项 / 11 组**。
+
+---
+
+## [v1.0.0] — 2026-11-09
+
+### 新增
+- 首个版本：**Markdown → HTML → CSS → 无头 Chromium → PDF** 全链路（markdown-it 14.3.3 + KaTeX 0.16.47 + playwright-core 1.49）。
+- `$...$` / `$$...$$` 公式、图片嵌入（相对路径按 md 目录解析）、`[[pagebreak]]` 分页、`$\[7em\]$` 答题留白、表格样式。
+- 页眉页脚（左/右页眉、`{page}`/`{total}` 页码）、纸张/边距/字体/字号/行距/强调色参数。
+- CLI（`-o`、`--out-dir`、`--title`、`--header`、`--footer`、`--page`、`--margin`、`--keep-html`、`--chrome` 等）与编程接口 `convert(file, opts)`。
+- PDF 元数据标题；24 项断言；README；MIT License。
+
+### 修复（发布前）
+- 数学占位符原用 NUL 字符，被 markdown-it normalize 成 U+FFFD（PDF 出现「�MATH13�」）→ 改用 ASCII `@@MATHn@@`。
+- 图片 `height="150px"` 被 CSS `height:auto` 覆盖 → 删除该规则并加 `max-height:250mm`。
+- `chrome --headless --print-to-pdf` 在本机会挂起 → 改用 Playwright `page.pdf()`。
+
+---
+
+## 附录 A：当前测试覆盖（v1.5.1，49 项 / 14 组）
+
+```bash
+npm test        # 或 bash test/run.sh
+```
+
+| 组 | 断言 |
+| --- | --- |
+| 1 基本转换 / 页眉页脚 | 生成 PDF、页数 ≥ 2；`pdftotext -bbox` 中 y<40pt 区域有页眉文字，右页眉 xMin>300；页脚含「第 1 页 / 共 N 页」 |
+| 2 公式 | PDF 嵌入 KaTeX 字体；无 `@@MATH` 占位符残留、无 U+FFFD；`\(v=v_0+at\)` 已渲染；`$$…$$` 与 `\[…\]` 生成 ≥ 2 个块级 `.math-display`；无 KaTeX 解析错误 |
+| 3 表格 | 表头与「重力加速度 / 9.8」等单元格文字存在 |
+| 4 图片 | PDF 内嵌图片 ≥ 2 个对象；缺失图片产生告警 |
+| 5 留白 | 生成 `<div class="blank" style="height:7em">`；`pdftotext -bbox` 实测段落间空白 ≈ 7em |
+| 6 关闭页眉页脚 | `--no-header --no-footer` 后无页码 |
+| 7 纸张 / 字号 / 边距 | `--page A3` 宽 ≈ 842pt；`--font-size 9pt` 后字高 11.56pt → 8.67pt；`--margin 30mm` 后正文 xMin ≈ 85.5pt |
+| 8 批量 | `--out-dir` 输出数量正确 |
+| 9 错误处理 | 输入不存在、未知选项 → 退出码非 0 |
+| 10 帮助 | `--help` / `--version` 可运行 |
+| 11 换行 | `breaks.md` 单换行/双空格生成 `<br>`（≥5 处）；PDF 中 A./B./C./D. 各自独占一行（行距 18pt）；`--no-soft-breaks` 后不再有 `<br>` |
+| 12 字体与分式对齐 | 正文 SimSun、标题 SimHei；默认字高对应小四 12pt；`\dfrac` 墨迹高 ≥20pt、`\frac` <15pt；两者分数线相对中文字面中线偏差 ≤1.2pt；含分式行内公式带 `.math-lift` |
+| 13 带圈数字 | `\boxed{①②③}` / `\boxed{②}` 改成 `.ans-box`（2 个）并保留文字；无 `No character metrics`、有中文提示；600dpi 光栅确认左右边框；普通 `\boxed{1}` 仍由 KaTeX 渲染 |
+| 14 DSH 插件 | 导出 `name`/`inject`/`apply`；`apply` 注册 `md2pdf_convert`；参数含 `input` 必填与 `page_size` 枚举；真实转换生成 PDF；显式 `title`/A3 可用；错误路径报错 |
+
+辅助脚本：`test/helper_blank_gap.py`（按页量留白高度）、`test/helper_text_height.py`（中位字高）、`test/helper_line_breaks.py`（选项逐行）、`test/helper_frac_align.py`（分式高度/分数线对齐）、`test/helper_ans_box.py`（带圈数字文本框边框）、`test/plugin.test.mjs`（插件离线单测）。
+
+## 附录 B：真实文档验证数据（v1.5.1 实测）
+
+| 输入 md | 页数 | 体积 | 文本行数 | 说明 |
+| --- | --- | --- | --- | --- |
+| `test/fixtures/sample.md` | 5 | 916 KB | 239 | 数学试卷（21 题，选择/填空/解答，13em/15em 作答留白）+ 全部特性自检 |
+| `交附2026年高一物理调研测试卷.md` | 4 | 1.6 MB | 225 | 与 reportlab 手工版页数一致 |
+| `交附高一物理期中考试卷.md` | 7 | 2.9 MB | 316 | 表格（钩码/弹簧长度数据）正常 |
+| `七宝中学高一物理10月考_试卷与答案.md` | 17 | 6.4 MB | 431 | 后半部分为整页答案扫描图（850×1202，122 ppi） |
+
+校验：`pdftotext` 中 `@@MATH` 与 U+FFFD 残留均为 0；页眉页脚按坐标定位存在（右页眉 xMin≈516pt）；正文 x 45–550pt；PDFium / MuPDF / poppler 三套渲染器结果一致；6–25 KB 文档转换耗时 ≈1.0 s。

@@ -27,6 +27,14 @@
     "node": ">=18",
     "dsh": ">=0.2.0-rc.2 <0.3.0-0"
   },
+  "repository": {
+    "type": "git",
+    "url": "git+https://gitee.com/kumath/md2pdf.git"
+  },
+  "homepage": "https://gitee.com/kumath/md2pdf",
+  "bugs": {
+    "url": "https://gitee.com/kumath/md2pdf/issues"
+  },
   "keywords": [
     "markdown",
     "pdf",

@@ -1,10 +1,12 @@
-# md2pdf-cn
+# <center>md2pdf-cn 实现 md 到 pdf 的定制转换<br>（可插件可直接运行）</center>
+
+[![Listed on dsh-plugin.org](https://dsh-plugin.org/badges/listed.svg)](https://dsh-plugin.org/plugins/your-owner/your-plugin-slug)
 
 **Markdown → HTML → CSS → 无头 Chromium → PDF** 的中文文档排版工具，专为试卷、讲义、作业解答一类「中文 + 公式 + 图片 + 表格 + 答题留白」的文档设计。
 
 整条链路完全由本机完成，不联网、不依赖 LaTeX / pandoc / wkhtmltopdf：
 
-```
+```text
  input.md
     │  ① lib/markdown.js  markdown-it 解析
     │     · $...$ / \(...\) 行内公式，$$...$$ / \[...\] 行间公式
@@ -74,7 +76,7 @@ npm_config_cache=$PWD/.npmcache npm_config_logs_dir=$PWD/.npmlogs \
 
 启动参数已包含 `--no-sandbox --disable-dev-shm-usage --disable-gpu --font-render-hinting=none --force-color-profile=srgb --allow-file-access-from-files`（容器/无桌面环境可直接跑）。
 
-## 快速开始
+## 快速开始(命令行方式)
 
 ```bash
 # 单个文件（输出到 md 同目录同名 .pdf）
@@ -98,9 +100,9 @@ npm_config_cache=$PWD/.npmcache npm_config_logs_dir=$PWD/.npmlogs \
 
 也可以 `npm run demo`（示例 md → `examples/sample.pdf`）或 `npm test`。
 
-## 命令行选项
+## 命令行选项（options）定制
 
-```
+```text
 -o, --output <file>      输出 PDF 路径（默认与 md 同目录、同名 .pdf）
     --out-dir <dir>      批量输出目录（与 -o 二选一）
     --title <text>       文档标题（默认取 md 第一个一级标题）
@@ -132,8 +134,15 @@ npm_config_cache=$PWD/.npmcache npm_config_logs_dir=$PWD/.npmlogs \
 
 ## Markdown 扩展
 
+- 公式由 KaTeX 在 Node 侧渲染为 HTML，PDF 中为矢量字形，字体（KaTeX_Main 等）随 PDF 嵌入，无需阅读器联网。
+- **四种分隔符**：`$...$` 与 `\(...\)` 为行内；`$$...$$` 与 `\[...\]` 为行间（独占一段时输出块级居中 `.math-display`，出现在标题/列表里时退化为行内，不会破坏 HTML 结构）。代码块与行内代码里的 `$`、`\(`、`\[` 不会被误当公式。
+- 图片路径按 **md 文件所在目录** 解析；找不到的图片会写入告警并渲染成红色虚线框占位。
+- 图片规则为 `max-width:100%; max-height:250mm`，超大整页扫描图会被缩进一页内，`height="…px"` 这类显式尺寸保持不变。
+
 ```markdown
-# 一级标题
+### 三级标题
+
+#### LaTeX支持
 
 行内公式两种写法等价：$v = v_0 + at$ 或 \(v = v_0 + at\)。
 
@@ -143,6 +152,8 @@ $$\Delta x = v_0 t + \frac{1}{2}at^2$$
 
 \[ \int_0^1 x^2\,\mathrm{d}x = \frac{1}{3} \]
 
+#### 换行方式多样
+
 选择题选项逐行写即可（单换行 = 换行）：
 
 A. 选项甲
@@ -150,36 +161,39 @@ B. 选项乙
 C. 选项丙
 D. 选项丁
 
-行尾两个空格（或反斜杠）也是硬换行；也可以直接写 `<br>`。
+行尾两个空格（或反斜杠`\` ）也是硬换行；也可以直接写 `<br>`。
 
-公式里若只有带圈数字（KaTeX 字体没有这些字形），程序会自动改用 HTML 文本框：
+#### 其他markdown格式支持
 
-```markdown
+公式里若只有带圈数字（KaTeX 字体没有这些字形），程序会自动改用 HTML 文本框, 如下：
+
 **答案：** $\boxed{①②③}$    →  <span class="ans-box">①②③</span>
 ```
 
-行内 `\dfrac` 不会被改成 `\frac`（保持大分式），并且含分式的行内公式会整体微抬，
-使分数线对齐同一行中文字面的视觉中线：
-
 ```markdown
-则 $\dfrac{x}{2}+y$ 与中文同排，分数线居中。
-```
+行内 `\dfrac` 不会被改成 `\frac`（保持大分式），并且含分式的行内公式会整体微抬，
+使分数线对齐同一行中文字面的视觉中线，如下：
 
-$\[7em\]$            <!-- 7em 高空白（原 LaTeX 的 \[7em]，用于答题留白） -->
+则 $\dfrac{x}{2}+y$ 与中文同排，分数线居中。
+
+留白，多个换行：
+
+$\\[7em]$            <!-- 7em 高空白（原 LaTeX 的 \[7em]，用于答题留白） -->
+
+支持HTML的嵌入图片方法：
 
 <img src="img/1.png" alt="" height="150px">   <!-- 保留 height 属性 -->
 
-[[pagebreak]]        <!-- 强制分页 -->
+支持markdown简单表格：
 
 | 项目 | 数值 |
 | --- | --- |
 | g | 9.8 m/s² |
-```
 
-- 公式由 KaTeX 在 Node 侧渲染为 HTML，PDF 中为矢量字形，字体（KaTeX_Main 等）随 PDF 嵌入，无需阅读器联网。
-- **四种分隔符**：`$...$` 与 `\(...\)` 为行内；`$$...$$` 与 `\[...\]` 为行间（独占一段时输出块级居中 `.math-display`，出现在标题/列表里时退化为行内，不会破坏 HTML 结构）。代码块与行内代码里的 `$`、`\(`、`\[` 不会被误当公式。
-- 图片路径按 **md 文件所在目录** 解析；找不到的图片会写入告警并渲染成红色虚线框占位。
-- 图片规则为 `max-width:100%; max-height:250mm`，超大整页扫描图会被缩进一页内，`height="…px"` 这类显式尺寸保持不变。
+支持强制分页：
+
+[[pagebreak]]        <!-- 强制分页 -->
+```
 
 ## 排版定制
 
@@ -341,7 +355,7 @@ npm test        # 或 bash test/run.sh
 
 ## 目录结构
 
-```
+```text
 md2pdf/
 ├── bin/md2pdf.js          CLI 入口（手写参数解析）
 ├── md2pdf                 根目录快捷包装脚本（./md2pdf ...）

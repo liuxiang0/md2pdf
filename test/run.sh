@@ -177,6 +177,22 @@ CNT=$(grep -o '行尾归一测试标题' <<<"$CT2" | wc -l)
 check "CRLF 下显式 --title 去重（标题出现 ${CNT:-0} 次）" "[ ${CNT:-0} -eq 1 ]"
 check "CRLF 下正文与二级标题保留" "grep -q '这是正文第一段' <<<\"\$CT2\" && grep -q '小节内容' <<<\"\$CT2\""
 
+echo "== 16. mermaid 流程图 =="
+$MD2PDF "$FIX/mermaid.md" -o "$OUT/mermaid.pdf" --keep-html --work-dir "$OUT/html_mermaid" --no-header --no-footer >"$OUT/mermaid.log" 2>&1
+check "mermaid 文件转换成功" "[ -s '$OUT/mermaid.pdf' ]"
+MT=$(pdftotext "$OUT/mermaid.pdf" - 2>/dev/null)
+check "横向流程图节点文字进入文本层" "grep -q '2x-3' <<<\"\$MT\" && grep -q '3x+5' <<<\"\$MT\" && grep -q '减去' <<<\"\$MT\""
+check "纵向流程图节点文字进入文本层" "grep -q '开始' <<<\"\$MT\" && grep -q '判断' <<<\"\$MT\" && grep -q '跳过' <<<\"\$MT\""
+check "原始 mermaid 代码未印进 PDF" "! grep -q 'graph LR' <<<\"\$MT\" && ! grep -q 'flowchart TD' <<<\"\$MT\""
+MH=$(ls -t "$OUT"/html_mermaid/*.html 2>/dev/null | head -1)
+MN=$(grep -o 'class="mermaid"' "$MH" 2>/dev/null | wc -l)
+check "HTML 里两个 mermaid 节点（实际 ${MN:-0} 个）" "[ ${MN:-0} -eq 2 ]"
+check "页面引入 mermaid.min.js 引导脚本" "grep -q 'mermaid.min.js' '$MH'"
+check "渲染无脚本错误" "! grep -q '页面脚本错误' '$OUT/mermaid.log'"
+$MD2PDF "$FIX/mermaid_bad.md" -o "$OUT/mermaid_bad.pdf" --no-header --no-footer >"$OUT/mermaid_bad.log" 2>&1
+check "语法错误的 mermaid 不中断转换" "[ -s '$OUT/mermaid_bad.pdf' ]"
+check "语法错误时给出中文提示" "grep -q 'mermaid 流程图渲染失败' '$OUT/mermaid_bad.log'"
+
 echo
 printf '结果：\033[32m%d 通过\033[0m，\033[31m%d 失败\033[0m\n' "$PASS" "$FAIL"
 [ "$FAIL" -eq 0 ]

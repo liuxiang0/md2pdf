@@ -341,3 +341,31 @@ h2 + p, h3 + p, h4 + p { break-before: avoid; }
   font-size: 1.02em;
   margin: 0;
 }
+
+/* ---------------- mermaid 流程图 ---------------- */
+/* 渲染成功时节点内含 mermaid 生成的 <svg>；渲染失败时保留原始代码文本。 */
+pre.mermaid {
+  margin: 4mm 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: center;
+  break-inside: avoid;
+  page-break-inside: avoid;
+  font-family: var(--font-cn), monospace;
+  font-size: .82em;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-x: auto;
+}
+
+pre.mermaid svg {
+  max-width: 100%;
+  height: auto;
+  overflow: visible;
+  font-family: var(--font-cn), sans-serif;
+}
+
+pre.mermaid svg text {
+  font-family: var(--font-cn), sans-serif;
+}

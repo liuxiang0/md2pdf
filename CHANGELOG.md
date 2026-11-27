@@ -6,6 +6,20 @@ README 只放稳定的核心说明；**新增功能、修复、测试数量、�
 
 ---
 
+## [v1.5.4] — 2026-11-27
+
+### 新增
+- **mermaid 流程图**：` ```mermaid ` 代码块在无头 Chromium 里由 [mermaid](https://mermaid.js.org/) 11 渲染为 SVG（`graph` / `flowchart` 等），支持中文标签、横向/纵向布局；Node 侧只做 `<pre class="mermaid">` 占位与页面引导脚本注入，`index.js` 在 `page.pdf()` 前等待 `window.__md2pdfMermaid` 变为 `done`/`error`，超时或语法错误只记 warning，不中断转换。
+- 新增 `mermaid` 依赖（`^11.17.2`）；模板引入依赖文件时改用 `require.resolve()`，兼容 npm 提升与 pnpm 的 node_modules 布局（此前 `ROOT/node_modules/…` 在 pnpm 下会指向不存在的路径）。
+- `print.css` 增加 `pre.mermaid` 规则：`break-inside: avoid`、`max-width: 100%` 等比缩放、SVG 内文字继承中文字体。
+
+### 修复
+- **含 mermaid 图的文档转换失败**：此前 ` ```mermaid ` 会被当作普通代码块原样印出（用户 2026-11-27 反馈）。
+
+### 校验
+- `bash test/run.sh` → **63/63 通过**（新增第 16 组 9 项：转换成功、两图节点文字进入文本层、原始代码未印入 PDF、HTML 两个 mermaid 节点、引导脚本存在、无脚本错误、语法错误不中断、语法错误中文提示）。
+- 真实文件验证：用户附件 `mermaid.md`（`graph LR` + `|减去|` 中文边标签）转换后节点 `2x-3`/`减去`/`3x+5`/`M` 均进入 PDF 文本层，文本层不含 `graph LR`。
+
 ## [v1.5.3] — 2026-11-10
 
 ### 修复

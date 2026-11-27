@@ -36,6 +36,7 @@
 | 答题留白 | `$\[7em\]$`（LaTeX 换行留白写法）→ 精确 7em 空白的 CSS 块，可任意写 `\[12em\]` |
 | 换行控制 | 单换行、行尾双空格、行尾反斜杠、`<br>` 都渲染为换行（选择题 A./B./C./D. 逐行写即可）；`--no-soft-breaks` 可恢复「单换行并成空格」 |
 | 强分页 | `[[pagebreak]]` 或 `<!-- pagebreak -->` |
+| mermaid 流程图 | ` ```mermaid ` 代码块在无头 Chromium 里由 [mermaid](https://mermaid.js.org/) 渲染成 SVG 流程图（`graph`/`flowchart` 等）；中文标签随 PDF 嵌入，语法错误不中断转换，只在日志给出提示 |
 | 页眉页脚 | 左/右页眉、页码「第 x 页 / 共 y 页」，支持 `{page}`/`{total}` 占位符，可整体关闭 |
 | 参数化排版 | 纸张、四边边距、正文字体、标题字体、字号、行距、强调色、缩放 |
 | 批量 | 一次传多个 md，`--out-dir` 统一输出 |
@@ -195,6 +196,16 @@ $\\[7em]$            <!-- 7em 高空白（原 LaTeX 的 \[7em]，用于答题留
 [[pagebreak]]        <!-- 强制分页 -->
 ```
 
+支持 mermaid 流程图（横向/纵向/中文标签均可）：
+
+```mermaid
+graph LR
+    A[2x-3] -->|减去| B[3x+5]
+    B --> M
+```
+
+渲染由随包安装的 `mermaid` 在无头 Chromium 中完成（SVG 矢量，不依赖联网）。图太宽时按 `max-width:100%` 等比缩放；写错语法时转换不中断，PDF 中会显示 mermaid 的错误示意图，命令行给出 `mermaid 流程图渲染失败：…` 提示。
+
 ## 排版定制
 
 - 当前 `assets/print.css` 为「高考数学试卷样式」：正文小四 12pt、1.5 倍行距、两端对齐，英文优先 Times New Roman、中文宋体，标题黑体（h1 20pt、h2 16pt 深蓝、h3 14pt）。
@@ -327,7 +338,7 @@ profile 自己的 patch 层可以给这一行加配置（`cordis.patch.yml` 中�
 npm test        # 或 bash test/run.sh
 ```
 
-断言按功能分组：基本转换/页眉页脚、公式、表格、图片、留白几何、参数生效（纸张/字号/边距）、批量与错误处理、单换行、字体与分式对齐、带圈数字、DSH 插件。全部通过才算通过。
+断言按功能分组：基本转换/页眉页脚、公式、表格、图片、留白几何、参数生效（纸张/字号/边距）、批量与错误处理、单换行、字体与分式对齐、带圈数字、DSH 插件、CRLF 归一化、mermaid 流程图。全部通过才算通过。
 
 **各版本的断言数量与分组明细见 [CHANGELOG.md](CHANGELOG.md)**（当前版本见文首版本号）。
 
@@ -352,6 +363,7 @@ npm test        # 或 bash test/run.sh
 - **不要用 `chrome --headless --print-to-pdf`**：本机该 CLI 会挂起，这也是本工具选择 Playwright `page.pdf()` 的原因（实测 300ms–1s）。
 - **首标题去重**：显式传 `--title` 时，md 里与标题重复的首个一级标题会被自动删除；紧随其后的 `<center>…</center>` 会自动变成副标题。
 - **Windows 行尾（CRLF）**：v1.5.3 起读取 Markdown 时自动把 `\r\n` / `\r` 归一为 `\n`；此前 CRLF 文件会让标题识别与首标题去重失效（标题重复出现、`<center>` 副标题丢失），无需再手动转换行尾。
+- **mermaid 流程图**：v1.5.4 起 ` ```mermaid ` 代码块由浏览器端 mermaid 渲染（Node 侧只做占位与引导），因此需要随包安装的 `mermaid` 依赖与能执行 JS 的 Chromium；首次转换含 mermaid 的文档会稍慢（加载 3.5 MB 的 `mermaid.min.js`）。不支持的语法会显示错误示意图并在日志提示，不会中断转换；节点标签中的 HTML 不经过消毒（`securityLevel: 'loose'`），请只转换可信的 md。
 
 ## 目录结构
 
@@ -373,7 +385,7 @@ md2pdf/
 │   ├── plugin.test.mjs    DSH 插件入口离线单测
 │   ├── helper_frac_align.py 分式高度/分数线对齐测量
 │   ├── helper_ans_box.py  带圈数字文本框边框检测
-│   └── fixtures/          sample.md、breaks.md、frac_dfrac.md、frac_frac.md、boxed.md、pic.png
+│   └── fixtures/          sample.md、breaks.md、frac_dfrac.md、frac_frac.md、boxed.md、crlf.md、mermaid.md、pic.png
 ├── examples/              真实文档转换结果（4 个 PDF）
 ├── CHANGELOG.md           更新记录（版本节点、时间、变化）
 └── package.json

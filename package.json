@@ -1,6 +1,6 @@
 {
   "name": "md2pdf-cn",
-  "version": "1.5.3",
+  "version": "1.5.4",
   "description": "Markdown → HTML → CSS → headless Chromium(Playwright) → PDF，面向中文试卷/讲义排版；同时是 DSH（DeepSeek Harness）插件（工具 md2pdf_convert）",
   "type": "commonjs",
   "main": "lib/dsh-plugin.mjs",
@@ -61,6 +61,7 @@
   "dependencies": {
     "katex": "^0.16.47",
     "markdown-it": "^14.3.3",
+    "mermaid": "^11.17.2",
     "playwright-core": "1.49"
   },
   "dsh": {

@@ -11,6 +11,7 @@ README 只放稳定的核心说明；**新增功能、修复、测试数量、�
 ### 安全
 - **原始 HTML 默认不再透传**（修复高危漏洞）：`markdown-it` 由 `html: true` 改为默认关闭，不可信 markdown 中的 `<script>`、`<img onerror=…>` 等会被转义为纯文本，避免在 file:// 页面中执行脚本或读取本地文件。可信文档可通过 CLI `--allow-html` 或插件参数 `allow_html: true` 显式开启。
 - **mermaid 渲染改用 `securityLevel: 'strict'`**（修复高危漏洞）：此前 `'loose'` 允许节点标签内嵌 HTML/脚本并在 file:// 页面执行；现在标签只渲染为 SVG 文本，HTML 会被消毒过滤，普通流程图（含中文标签）不受影响。
+- **字体名/字号/行高/强调色白名单校验**（修复高危漏洞：转义不完整）：`--body-font`、`--heading-font`、`--font-size`、`--line-height`、`--accent` 此前被直接拼进 CSS 变量与内联引导脚本，引号/分号/尖括号可逃逸注入任意 CSS 或 `</script>` HTML（绕过 allowHtml=false）。现在 `convert()` 入口按白名单校验：字体名只允许 Unicode 文字开头 + 字母数字空格 `._-`（支持中文、CJK 字体名），字号/行高只允许数字与单位，颜色只允许 `#hex`、命名色、`rgb(a)()`/`hsl(a)()`；非法值回退默认并在日志告警。模板层引导脚本的 fontFamily 改用 `JSON.stringify` + `<` → `\u003c` 纵深防御。
 - 测试 fixture（sample.md / crlf.md）中的原始 HTML 示例改为标准 markdown 写法（`![alt](src)`、普通标题），图片相对路径解析与告警行为不变。
 
 ---

@@ -215,6 +215,7 @@ graph LR
 
 - 当前 `assets/print.css` 为「高考数学试卷样式」：正文小四 12pt、1.5 倍行距、两端对齐，英文优先 Times New Roman、中文宋体，标题黑体（h1 20pt、h2 16pt 深蓝、h3 14pt）。
 - 可覆盖的 CSS 变量：`--body-size`、`--line-height`、`--accent`，以及字体栈 `--font-cn`（正文中文，由 `--body-font` 注入）、`--font-en`（英文，默认 Times New Roman）、`--font-hei`（标题，由 `--heading-font` 注入）。
+- **安全**：`--body-font` / `--heading-font` / `--font-size` / `--line-height` / `--accent` 会按白名单校验（字体名只允许文字开头 + 字母数字空格 `._-`，字号/行高只允许数字与单位，颜色只允许 `#hex`、命名色、`rgb(a)()`/`hsl(a)()`），含引号/分号/尖括号等注入字符的值会回退默认值并在日志告警，防止逃逸注入任意 CSS 或脚本。
 - 页边距与纸张由 `page.pdf()` 的 `--margin` / `--page` 控制；**不要在样式表里写 `@page { margin: … }`**，否则会覆盖 CLI 参数（`@media print` 里同理）。
 - 页眉页脚使用 Chromium 的 `headerTemplate` / `footerTemplate`（页面只给样式，不继承文档 CSS）。实测 Chromium 对模板里的 flex 支持不佳，因此模板改用 `<table><tr><td>` 做左右布局，页脚居中。
 - 想彻底改版式：`--keep-html` 保留 HTML，改 CSS 后直接用 Playwright 重出 PDF，或改 `lib/template.js` 注入自己的样式表。

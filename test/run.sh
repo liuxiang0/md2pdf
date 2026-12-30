@@ -193,6 +193,21 @@ $MD2PDF "$FIX/mermaid_bad.md" -o "$OUT/mermaid_bad.pdf" --no-header --no-footer 
 check "语法错误的 mermaid 不中断转换" "[ -s '$OUT/mermaid_bad.pdf' ]"
 check "语法错误时给出中文提示" "grep -q 'mermaid 流程图渲染失败' '$OUT/mermaid_bad.log'"
 
+echo "== 17. 字体/字号/颜色选项白名单校验（安全修复 #3）=="
+$MD2PDF "$FIX/sample.md" -o "$OUT/inj_font.pdf" --keep-html --work-dir "$OUT/html_inj" --no-header --no-footer --body-font 'x";color:red}/*' >"$OUT/inj_font.log" 2>&1
+check "恶意 --body-font 不中断转换" "[ -s '$OUT/inj_font.pdf' ]"
+check "恶意字体值回退默认并告警" "grep -q '含非法字符，已回退为默认值 SimSun' '$OUT/inj_font.log'"
+IH=$(ls -t "$OUT"/html_inj/*.html 2>/dev/null | head -1)
+check "注入载荷未进入 HTML CSS" "! grep -q 'color:red' '$IH' && grep -q -- '--body-font:\"SimSun\"' '$IH'"
+$MD2PDF "$FIX/sample.md" -o "$OUT/inj_size.pdf" --no-header --no-footer --font-size '12pt;}@import url(http://evil.example)' --accent 'red}body{display:none' >"$OUT/inj_size.log" 2>&1
+check "恶意 --font-size/--accent 回退默认并告警" "grep -q -- '--font-size' '$OUT/inj_size.log' && grep -q -- '--accent' '$OUT/inj_size.log'"
+$MD2PDF "$FIX/mermaid.md" -o "$OUT/inj_merm.pdf" --keep-html --work-dir "$OUT/html_inj2" --no-header --no-footer --body-font 'a</script><img src=x onerror=alert(1)>' >"$OUT/inj_merm.log" 2>&1
+check "mermaid + 恶意字体不中断转换" "[ -s '$OUT/inj_merm.pdf' ]"
+IH2=$(ls -t "$OUT"/html_inj2/*.html 2>/dev/null | head -1)
+check "内联脚本无 </script> 逃逸" "! grep -q '</script><img' '$IH2'"
+$MD2PDF "$FIX/sample.md" -o "$OUT/font_ok.pdf" --no-header --no-footer --body-font 'Noto Serif CJK SC' --heading-font '楷体' --accent 'rgb(18, 64, 107)' --font-size 10.5pt --line-height 1.8 >"$OUT/font_ok.log" 2>&1
+check "合法自定义字体/字号/行高/颜色正常（无安全告警）" "[ -s '$OUT/font_ok.pdf' ] && ! grep -q '含非法字符' '$OUT/font_ok.log'"
+
 echo
 printf '结果：\033[32m%d 通过\033[0m，\033[31m%d 失败\033[0m\n' "$PASS" "$FAIL"
 [ "$FAIL" -eq 0 ]

@@ -368,7 +368,7 @@ npm test        # 或 bash test/run.sh
 - **不要用 `chrome --headless --print-to-pdf`**：本机该 CLI 会挂起，这也是本工具选择 Playwright `page.pdf()` 的原因（实测 300ms–1s）。
 - **首标题去重**：显式传 `--title` 时，md 里与标题重复的首个一级标题会被自动删除；紧随其后的 `<center>…</center>` 会自动变成副标题。
 - **Windows 行尾（CRLF）**：v1.5.3 起读取 Markdown 时自动把 `\r\n` / `\r` 归一为 `\n`；此前 CRLF 文件会让标题识别与首标题去重失效（标题重复出现、`<center>` 副标题丢失），无需再手动转换行尾。
-- **mermaid 流程图**：v1.5.4 起 ` ```mermaid ` 代码块由浏览器端 mermaid 渲染（Node 侧只做占位与引导），因此需要随包安装的 `mermaid` 依赖与能执行 JS 的 Chromium；首次转换含 mermaid 的文档会稍慢（加载 3.5 MB 的 `mermaid.min.js`）。不支持的语法会显示错误示意图并在日志提示，不会中断转换；节点标签中的 HTML 不经过消毒（`securityLevel: 'loose'`），请只转换可信的 md。
+- **mermaid 流程图**：v1.5.4 起 ` ```mermaid ` 代码块由浏览器端 mermaid 渲染（Node 侧只做占位与引导），因此需要随包安装的 `mermaid` 依赖与能执行 JS 的 Chromium；首次转换含 mermaid 的文档会稍慢（加载 3.5 MB 的 `mermaid.min.js`）。不支持的语法会显示错误示意图并在日志提示，不会中断转换。安全起见渲染使用 `securityLevel: 'strict'`：节点标签只渲染为 SVG 文本，其中的 HTML/脚本会被消毒过滤，不可信 md 中的 mermaid 图无法借标签注入执行代码。
 
 ## 目录结构
 

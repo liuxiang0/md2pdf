@@ -10,6 +10,7 @@ README 只放稳定的核心说明；**新增功能、修复、测试数量、�
 
 ### 安全
 - **原始 HTML 默认不再透传**（修复高危漏洞）：`markdown-it` 由 `html: true` 改为默认关闭，不可信 markdown 中的 `<script>`、`<img onerror=…>` 等会被转义为纯文本，避免在 file:// 页面中执行脚本或读取本地文件。可信文档可通过 CLI `--allow-html` 或插件参数 `allow_html: true` 显式开启。
+- **mermaid 渲染改用 `securityLevel: 'strict'`**（修复高危漏洞）：此前 `'loose'` 允许节点标签内嵌 HTML/脚本并在 file:// 页面执行；现在标签只渲染为 SVG 文本，HTML 会被消毒过滤，普通流程图（含中文标签）不受影响。
 - 测试 fixture（sample.md / crlf.md）中的原始 HTML 示例改为标准 markdown 写法（`![alt](src)`、普通标题），图片相对路径解析与告警行为不变。
 
 ---

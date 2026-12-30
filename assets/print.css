@@ -209,7 +209,8 @@ img {
 /* 尊重 markdown 里显式写出的 height="150px" 等尺寸，但避免超宽溢出 */
 img[height] { max-width: 100%; object-fit: contain; }
 
-img.missing-image {
+img.missing-image,
+img.blocked-image {
   border: 1px dashed #c0392b;
   padding: 6px;
   color: #c0392b;

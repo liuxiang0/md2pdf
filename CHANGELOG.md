@@ -6,13 +6,24 @@ README 只放稳定的核心说明；**新增功能、修复、测试数量、�
 
 ---
 
-## [Unreleased] — 安全修复
+## [v1.5.5] — 2026-12-30
+
+### 安全与健壮性
 
 ### 安全
 - **原始 HTML 默认不再透传**（修复高危漏洞）：`markdown-it` 由 `html: true` 改为默认关闭，不可信 markdown 中的 `<script>`、`<img onerror=…>` 等会被转义为纯文本，避免在 file:// 页面中执行脚本或读取本地文件。可信文档可通过 CLI `--allow-html` 或插件参数 `allow_html: true` 显式开启。
 - **mermaid 渲染改用 `securityLevel: 'strict'`**（修复高危漏洞）：此前 `'loose'` 允许节点标签内嵌 HTML/脚本并在 file:// 页面执行；现在标签只渲染为 SVG 文本，HTML 会被消毒过滤，普通流程图（含中文标签）不受影响。
 - **字体名/字号/行高/强调色白名单校验**（修复高危漏洞：转义不完整）：`--body-font`、`--heading-font`、`--font-size`、`--line-height`、`--accent` 此前被直接拼进 CSS 变量与内联引导脚本，引号/分号/尖括号可逃逸注入任意 CSS 或 `</script>` HTML（绕过 allowHtml=false）。现在 `convert()` 入口按白名单校验：字体名只允许 Unicode 文字开头 + 字母数字空格 `._-`（支持中文、CJK 字体名），字号/行高只允许数字与单位，颜色只允许 `#hex`、命名色、`rgb(a)()`/`hsl(a)()`；非法值回退默认并在日志告警。模板层引导脚本的 fontFamily 改用 `JSON.stringify` + `<` → `\u003c` 纵深防御。
 - 测试 fixture（sample.md / crlf.md）中的原始 HTML 示例改为标准 markdown 写法（`![alt](src)`、普通标题），图片相对路径解析与告警行为不变。
+- **独立复审补充修复**：
+  - **占位符注入/崩溃**：`@@MATH99@@` 等字面文本此前会与内部占位符冲突并触发 `Cannot read properties of undefined (reading 'startsWith')` 崩溃；现改用随机 nonce 占位符并加 `typeof` 防御，字面 `@@MATH99@@`/`@@CODE0@@` 原样保留。
+  - **本地文件读取/图片路径越界**：`resolveImages` 此前会解析 md 目录外的任意本地路径（含绝对路径、`file://`、symlink）；现以 `realpath` 限制在 md 所在目录内（`--allow-outside-images`/`allow_outside_images` 显式放开），被阻止图片不保留 `src`。
+  - **远程请求/SSRF**：远程图片和页面内 http(s) 资源此前会被无头浏览器自动抓取；现默认阻止远程图片与所有 http(s) 网络请求（Playwright `page.route` 拦截，`--allow-remote`/`allow_remote` 显式放开），并给图片等待加 15 秒上限。
+  - **mermaid directive 绕过**：`securityLevel: 'strict'` 只删除 directive 中 `secure` 列表内的键，`flowchart.htmlLabels` 等仍可被 `%%{init: …}%%` 覆盖；现锁定 `htmlLabels`/`flowchart`/`themeCSS`/`themeVariables`/`theme`/`fontFamily`/`fontSize`/`layout` 等键并设 `htmlLabels: false`。
+  - **分页/换行与 html:false 一致性**：`<!-- pagebreak -->` 与 `<br>` 在默认 `html:false` 下失效的问题改为由 markdown-it 规则处理；`--allow-html` 仍默认关闭。
+  - **纵深防御**：安全白名单校验抽到 `lib/safety.js`，`buildHtml()` 模板层再校验一次；移除 Chromium `--allow-file-access-from-files` 启动参数。
+  - **输入文件类型校验**：`convert()` 在读取前检查输入必须是 `.md` / `.markdown` / `.mdown` 文件且为普通文件（非目录）；非 Markdown 或目录输入立即抛错，CLI 以非 0 退出码退出，不生成 PDF（`lib/index.js`）。
+  - 测试断言更新为 **90/90 通过**（新增第 18 组 3 项输入类型校验、第 19 组安全回归测试）；修复第 12 组字高门限（12.0–12.3pt 随字形组成浮动，门限由 >12.5 放宽为 >11.5，原门限对旧版 fixture 同样失败，属既有测试脆弱）。
 
 ---
 

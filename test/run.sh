@@ -132,7 +132,8 @@ echo "== 12. 正文字体（小四号宋体）与行内分式对齐 =="
 # 正文中文宋体、标题黑体（pdffonts 列出嵌入字体子集）
 check "正文中文使用宋体 SimSun" "pdffonts '$OUT/sample.pdf' | grep -q 'SimSun'"
 check "标题使用黑体 SimHei" "pdffonts '$OUT/sample.pdf' | grep -q 'SimHei'"
-if awk -v h="$H1" 'BEGIN{exit !(h>12.5 && h<14)}'; then P12=1; else P12=0; fi
+# 12pt 字形的 pdftotext bbox 中位字高约 12.0–12.3（随字形组成浮动），门限留足余量
+if awk -v h="$H1" 'BEGIN{exit !(h>11.5 && h<14)}'; then P12=1; else P12=0; fi
 check "正文默认小四号（12pt，实测字高 ${H1}pt）" "[ $P12 -eq 1 ]"
 
 $MD2PDF "$FIX/frac_dfrac.md" -o "$OUT/frac_dfrac.pdf" --keep-html --work-dir "$OUT/html_frac" --quiet >/dev/null 2>&1
@@ -207,6 +208,104 @@ IH2=$(ls -t "$OUT"/html_inj2/*.html 2>/dev/null | head -1)
 check "内联脚本无 </script> 逃逸" "! grep -q '</script><img' '$IH2'"
 $MD2PDF "$FIX/sample.md" -o "$OUT/font_ok.pdf" --no-header --no-footer --body-font 'Noto Serif CJK SC' --heading-font '楷体' --accent 'rgb(18, 64, 107)' --font-size 10.5pt --line-height 1.8 >"$OUT/font_ok.log" 2>&1
 check "合法自定义字体/字号/行高/颜色正常（无安全告警）" "[ -s '$OUT/font_ok.pdf' ] && ! grep -q '含非法字符' '$OUT/font_ok.log'"
+
+
+echo "== 18. 输入文件类型校验 =="
+echo "not markdown" > "$OUT/not_markdown.txt"
+$MD2PDF "$OUT/not_markdown.txt" -o "$OUT/not_markdown.pdf" >"$OUT/not_markdown.log" 2>&1; NM=$?
+check "非 Markdown 文件直接报错退出（exit=${NM}）" "[ $NM -ne 0 ] && [ ! -e '$OUT/not_markdown.pdf' ]"
+check "报错信息明确提示仅支持 .md/.markdown/.mdown" "grep -q '不是 Markdown 文件' '$OUT/not_markdown.log'"
+mkdir -p "$OUT/not_markdown_dir.md"
+$MD2PDF "$OUT/not_markdown_dir.md" -o "$OUT/dir_input.pdf" >"$OUT/dir_input.log" 2>&1; DIR=$?
+check "目录冒充 .md 路径也报错退出（exit=${DIR}）" "[ $DIR -ne 0 ] && [ ! -e '$OUT/dir_input.pdf' ]"
+
+echo "== 19. 安全回归（占位符/分页/图片路径/网络/mermaid directive）=="
+mkdir -p "$OUT/sec"
+cat > "$OUT/sec/ph.md" <<'EOF'
+# 占位符测试
+
+正文 @@MATH99@@ 与 @@CODE0@@ 保留原样。
+
+$$
+\frac{1}{2}
+$$
+EOF
+$MD2PDF "$OUT/sec/ph.md" -o "$OUT/sec/ph.pdf" --keep-html --work-dir "$OUT/sec/html_ph" --no-header --no-footer >"$OUT/sec/ph.log" 2>&1
+check "字面 @@MATH99@@ / @@CODE0@@ 不崩溃" "[ -s '$OUT/sec/ph.pdf' ]"
+PHT=$(pdftotext "$OUT/sec/ph.pdf" - 2>/dev/null)
+check "字面占位符文本保留" "grep -q '@@MATH99@@' <<<\"\$PHT\" && grep -q '@@CODE0@@' <<<\"\$PHT\""
+PHH=$(ls -t "$OUT"/sec/html_ph/*.html 2>/dev/null | head -1)
+check "随机 nonce 占位符无残留" "! grep -q '@@MD2PDF' '$PHH'"
+
+cat > "$OUT/sec/brk.md" <<'EOF'
+# 分页换行
+
+第一行<br>第二行
+
+[[pagebreak]]
+
+<!-- pagebreak -->
+
+第三页内容
+EOF
+$MD2PDF "$OUT/sec/brk.md" -o "$OUT/sec/brk.pdf" --keep-html --work-dir "$OUT/sec/html_brk" --no-header --no-footer >"$OUT/sec/brk.log" 2>&1
+check "默认 html:false 下 <br> 渲染为换行" "grep -q '第一行<br>' '$OUT/sec/html_brk/brk.html' && grep -q '第二行' '$OUT/sec/html_brk/brk.html'"
+PB=$(grep -o 'class="page-break"' "$OUT/sec/html_brk/brk.html" 2>/dev/null | wc -l)
+check "默认 html:false 下 [[pagebreak]] 与 <!-- pagebreak --> 均生效（${PB:-0} 处）" "[ ${PB:-0} -eq 2 ]"
+BP=$(pdfinfo "$OUT/sec/brk.pdf" | awk '/^Pages:/{print $2}')
+check "强制分页后页数 ≥3（实际 ${BP}）" "[ ${BP:-0} -ge 3 ]"
+
+cat > "$OUT/sec/img.md" <<EOF
+# 图片安全检查
+
+![越界]($APP/test/fixtures/pic.png)
+
+![远程](http://127.0.0.1:9/x.png)
+EOF
+$MD2PDF "$OUT/sec/img.md" -o "$OUT/sec/img.pdf" --keep-html --work-dir "$OUT/sec/html_img" --no-header --no-footer >"$OUT/sec/img.log" 2>&1
+check "越界/远程图片不中断转换" "[ -s '$OUT/sec/img.pdf' ]"
+check "越界图片被阻止并告警" "grep -q '图片路径越界（已阻止）' '$OUT/sec/img.log'"
+check "远程图片被阻止并告警" "grep -q '远程图片已阻止' '$OUT/sec/img.log'"
+check "HTML 中被阻止图片不保留 src（仅 data-blocked-src）" "grep -q 'blocked-image' '$OUT/sec/html_img/img.html' && ! grep -qE ' src=\"http://127.0.0.1:9/x.png\"' '$OUT/sec/html_img/img.html'"
+$MD2PDF "$OUT/sec/img.md" -o "$OUT/sec/img_allow.pdf" --allow-outside-images --allow-remote --keep-html --work-dir "$OUT/sec/html_img2" --no-header --no-footer >"$OUT/sec/img_allow.log" 2>&1
+check "显式 --allow-outside-images/--allow-remote 可放开" "[ -s '$OUT/sec/img_allow.pdf' ] && ! grep -q '图片路径越界' '$OUT/sec/img_allow.log'"
+
+cat > "$OUT/sec/injhtml.md" <<'EOF'
+# 默认不透传 HTML
+
+<script>window.__pwn = 1</script>
+
+<img src=x onerror="window.__pwn=2">
+EOF
+$MD2PDF "$OUT/sec/injhtml.md" -o "$OUT/sec/injhtml.pdf" --keep-html --work-dir "$OUT/sec/html_inj3" --no-header --no-footer >"$OUT/sec/injhtml.log" 2>&1
+check "默认 html:false 转义 script/onerror" "! grep -q '<script>window.__pwn' '$OUT/sec/html_inj3/injhtml.html' && ! grep -q 'onerror=\"window.__pwn' '$OUT/sec/html_inj3/injhtml.html'"
+$MD2PDF "$OUT/sec/injhtml.md" -o "$OUT/sec/injhtml.pdf" --work-dir "$OUT/sec/html_inj4" --no-header --no-footer >/dev/null 2>&1
+check "含恶意 script 的文档仍能转换出不执行脚本的 PDF" "[ -s '$OUT/sec/injhtml.pdf' ]"
+
+cat > "$OUT/sec/rawrem.md" <<'EOF'
+# 路由拦截测试
+
+<script src="http://127.0.0.1:9/x.js"></script>
+
+<script src="file:///etc/passwd"></script>
+EOF
+$MD2PDF "$OUT/sec/rawrem.md" -o "$OUT/sec/rawrem.pdf" --allow-html --no-header --no-footer >"$OUT/sec/rawrem.log" 2>&1
+check "page.route 默认拦截 http(s) 网络请求" "grep -q '已阻止外部网络请求' '$OUT/sec/rawrem.log'"
+
+cat > "$OUT/sec/md_directive.md" <<'EOF'
+# mermaid directive 安全
+
+```mermaid
+%%{init: {"flowchart": {"htmlLabels": true}, "themeCSS": "body{color:red}"}}%%
+graph LR
+A[hello] --> B[world]
+```
+EOF
+$MD2PDF "$OUT/sec/md_directive.md" -o "$OUT/sec/md_directive.pdf" --keep-html --work-dir "$OUT/sec/html_md2" --no-header --no-footer >"$OUT/sec/md_directive.log" 2>&1
+check "mermaid directive 文档可转换且无脚本错误" "[ -s '$OUT/sec/md_directive.pdf' ] && ! grep -q '页面脚本错误' '$OUT/sec/md_directive.log'"
+MDT=$(pdftotext "$OUT/sec/md_directive.pdf" - 2>/dev/null)
+check "mermaid 正常渲染 hello/world" "grep -q 'hello' <<<\"\$MDT\" && grep -q 'world' <<<\"\$MDT\""
+check "bootstrap 锁定 htmlLabels/flowchart/themeCSS（secure 列表）" "grep -q \"'themeCSS'\" '$OUT/sec/html_md2/md_directive.html' && grep -q \"htmlLabels: false\" '$OUT/sec/html_md2/md_directive.html'"
 
 echo
 printf '结果：\033[32m%d 通过\033[0m，\033[31m%d 失败\033[0m\n' "$PASS" "$FAIL"

@@ -2,7 +2,7 @@
 
 [![Listed on dsh-plugin.org](https://dsh-plugin.org/badges/listed.svg)](https://dsh-plugin.org/plugins/your-owner/your-plugin-slug)
 
-**Markdown → HTML → CSS → 无头 Chromium → PDF** 的中文文档排版工具，专为试卷、讲义、作业解答一类「中文 + 公式 + 图片 + 表格 + 答题留白」的文档设计。
+**Markdown → HTML → CSS → 无头 Chromium → PDF** 的中文文档排版工具（输入仅支持 `.md` / `.markdown` / `.mdown` 普通文件，其他类型直接报错退出），专为试卷、讲义、作业解答一类「中文 + 公式 + 图片 + 表格 + 答题留白」的文档设计。
 
 整条链路完全由本机完成，不联网、不依赖 LaTeX / pandoc / wkhtmltopdf：
 
@@ -33,9 +33,9 @@
 | 能力 | 说明 |
 | --- | --- |
 | 中文排版 | 试卷样式：正文小四（12pt）/ 1.5 倍行距、英文优先 Times New Roman、中文宋体，标题黑体（h1 20pt 居中、h2 16pt 深蓝、h3 14pt），表格与图片样式针对中文试卷调校 |
-| 图片 | 标准语法 `![alt](img/1.png)`，相对路径按 md 所在目录解析；整页扫描图自动缩放，单图不超过一页。需要 `<img height>` 等原始 HTML 时加 `--allow-html`（默认关闭，防注入） |
+| 图片 | 标准语法 `![alt](img/1.png)`，相对路径按 md 所在目录解析；整页扫描图自动缩放，单图不超过一页。默认只允许 md 所在目录内的本地图片（`--allow-outside-images` 放开）并阻止远程图片/网络请求（`--allow-remote` 放开）。需要 `<img height>` 等原始 HTML 时加 `--allow-html`（默认关闭，防注入） |
 | 答题留白 | `$\[7em\]$`（LaTeX 换行留白写法）→ 精确 7em 空白的 CSS 块，可任意写 `\[12em\]` |
-| 换行控制 | 单换行、行尾双空格、行尾反斜杠都渲染为换行（选择题 A./B./C./D. 逐行写即可）；`--no-soft-breaks` 可恢复「单换行并成空格」。输入里直接写 `<br>` 需 `--allow-html` |
+| 换行控制 | 单换行、行尾双空格、行尾反斜杠、`<br>` 都渲染为换行（`<br>` 由内置行内规则处理，默认无需 `--allow-html`）；`--no-soft-breaks` 可恢复「单换行并成空格」 |
 | 强分页 | `[[pagebreak]]` 或 `<!-- pagebreak -->` |
 | mermaid 流程图 | ` ```mermaid ` 代码块在无头 Chromium 里由 [mermaid](https://mermaid.js.org/) 渲染成 SVG 流程图（`graph`/`flowchart` 等）；中文标签随 PDF 嵌入，语法错误不中断转换，只在日志给出提示 |
 | 页眉页脚 | 左/右页眉、页码「第 x 页 / 共 y 页」，支持 `{page}`/`{total}` 占位符，可整体关闭 |
@@ -128,6 +128,9 @@ npm_config_cache=$PWD/.npmcache npm_config_logs_dir=$PWD/.npmlogs \
 
     --chrome <path>      Chromium 可执行文件路径（或 MD2PDF_CHROME）
     --keep-html          保留中间 HTML
+    --allow-html          允许原始 HTML 透传（默认关闭；仅对可信文档使用）
+    --allow-outside-images  允许引用 md 所在目录之外的本地图片（默认阻止）
+    --allow-remote        允许加载远程图片/网络资源（默认阻止所有网络请求）
     --work-dir <dir>     中间文件目录（默认 md2pdf/.cache）
 -q, --quiet              静默
     --debug              打印调试信息
@@ -163,7 +166,7 @@ B. 选项乙
 C. 选项丙
 D. 选项丁
 
-行尾两个空格（或反斜杠`\` ）也是硬换行；也可以直接写 `<br>`。
+行尾两个空格（或反斜杠`\` ）也是硬换行；也可以直接写 `<br>`（默认 html 关闭时同样生效）。
 
 #### 其他markdown格式支持
 
@@ -196,9 +199,10 @@ $\\[7em]$            <!-- 7em 高空白（原 LaTeX 的 \[7em]，用于答题留
 | --- | --- |
 | g | 9.8 m/s² |
 
-支持强制分页：
+支持强制分页（两种写法在默认 `--allow-html` 关闭时都生效）：
 
-[[pagebreak]]        <!-- 强制分页 -->
+[[pagebreak]]
+<!-- pagebreak -->
 ```
 
 支持 mermaid 流程图（横向/纵向/中文标签均可）：
@@ -215,7 +219,8 @@ graph LR
 
 - 当前 `assets/print.css` 为「高考数学试卷样式」：正文小四 12pt、1.5 倍行距、两端对齐，英文优先 Times New Roman、中文宋体，标题黑体（h1 20pt、h2 16pt 深蓝、h3 14pt）。
 - 可覆盖的 CSS 变量：`--body-size`、`--line-height`、`--accent`，以及字体栈 `--font-cn`（正文中文，由 `--body-font` 注入）、`--font-en`（英文，默认 Times New Roman）、`--font-hei`（标题，由 `--heading-font` 注入）。
-- **安全**：`--body-font` / `--heading-font` / `--font-size` / `--line-height` / `--accent` 会按白名单校验（字体名只允许文字开头 + 字母数字空格 `._-`，字号/行高只允许数字与单位，颜色只允许 `#hex`、命名色、`rgb(a)()`/`hsl(a)()`），含引号/分号/尖括号等注入字符的值会回退默认值并在日志告警，防止逃逸注入任意 CSS 或脚本。
+- **安全**：`--body-font` / `--heading-font` / `--font-size` / `--line-height` / `--accent` 会按白名单校验（字体名只允许文字开头 + 字母数字空格 `._-`，字号/行高只允许数字与单位，颜色只允许 `#hex`、命名色、`rgb(a)()`/`hsl(a)()`），含引号/分号/尖括号等注入字符的值会回退默认值并在日志告警，防止逃逸注入任意 CSS 或脚本；`buildHtml()` 模板层也会再做一次同样校验。
+- **不可信文档默认安全**：原始 HTML 不透传（`--allow-html` 开启）；本地图片限制在 md 所在目录内（`--allow-outside-images` 开启）；所有 http(s) 网络请求默认被 Playwright 路由拦截（`--allow-remote` 开启）；公式/代码占位符使用随机 nonce，文档里字面写 `@@MATH0@@` 不会误替换或崩溃；mermaid `securityLevel: 'strict'` 且 `secure` 列表锁定 `htmlLabels`/`flowchart`/`themeCSS`/`themeVariables` 等 directive 配置，节点标签只渲染为 SVG 文本。
 - 页边距与纸张由 `page.pdf()` 的 `--margin` / `--page` 控制；**不要在样式表里写 `@page { margin: … }`**，否则会覆盖 CLI 参数（`@media print` 里同理）。
 - 页眉页脚使用 Chromium 的 `headerTemplate` / `footerTemplate`（页面只给样式，不继承文档 CSS）。实测 Chromium 对模板里的 flex 支持不佳，因此模板改用 `<table><tr><td>` 做左右布局，页脚居中。
 - 想彻底改版式：`--keep-html` 保留 HTML，改 CSS 后直接用 Playwright 重出 PDF，或改 `lib/template.js` 注入自己的样式表。
@@ -369,7 +374,7 @@ npm test        # 或 bash test/run.sh
 - **不要用 `chrome --headless --print-to-pdf`**：本机该 CLI 会挂起，这也是本工具选择 Playwright `page.pdf()` 的原因（实测 300ms–1s）。
 - **首标题去重**：显式传 `--title` 时，md 里与标题重复的首个一级标题会被自动删除；紧随其后的 `<center>…</center>` 会自动变成副标题。
 - **Windows 行尾（CRLF）**：v1.5.3 起读取 Markdown 时自动把 `\r\n` / `\r` 归一为 `\n`；此前 CRLF 文件会让标题识别与首标题去重失效（标题重复出现、`<center>` 副标题丢失），无需再手动转换行尾。
-- **mermaid 流程图**：v1.5.4 起 ` ```mermaid ` 代码块由浏览器端 mermaid 渲染（Node 侧只做占位与引导），因此需要随包安装的 `mermaid` 依赖与能执行 JS 的 Chromium；首次转换含 mermaid 的文档会稍慢（加载 3.5 MB 的 `mermaid.min.js`）。不支持的语法会显示错误示意图并在日志提示，不会中断转换。安全起见渲染使用 `securityLevel: 'strict'`：节点标签只渲染为 SVG 文本，其中的 HTML/脚本会被消毒过滤，不可信 md 中的 mermaid 图无法借标签注入执行代码。
+- **mermaid 流程图**：v1.5.4 起 ` ```mermaid ` 代码块由浏览器端 mermaid 渲染（Node 侧只做占位与引导），因此需要随包安装的 `mermaid` 依赖与能执行 JS 的 Chromium；首次转换含 mermaid 的文档会稍慢（加载 3.5 MB 的 `mermaid.min.js`）。不支持的语法会显示错误示意图并在日志提示，不会中断转换。安全起见渲染使用 `securityLevel: 'strict'`，并在 `secure` 列表中锁定 `htmlLabels`、`flowchart`、`themeCSS`、`themeVariables`、`theme`、`fontFamily`、`fontSize`、`layout` 等 directive 可覆盖的配置（否则 `%%{init: {"flowchart": {"htmlLabels": true}}}%%` 可把标签变成 `foreignObject` HTML）；节点标签只渲染为 SVG 文本，其中的 HTML/脚本会被消毒过滤。
 
 ## 目录结构
 

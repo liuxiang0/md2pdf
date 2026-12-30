@@ -66,6 +66,11 @@ check('工具声明了 output 契约（schema + render）', () => {
 check('工具参数含 scale（数字）', () => {
   assert.equal(registered.parameters.properties.scale.type, 'number');
 });
+check('工具参数含 allow_outside_images / allow_remote 安全开关', () => {
+  assert.equal(registered.parameters.properties.allow_outside_images.type, 'boolean');
+  assert.equal(registered.parameters.properties.allow_remote.type, 'boolean');
+  assert.equal(registered.parameters.properties.allow_html.type, 'boolean');
+});
 check('collectDefaults 合并 defaults 与顶层配置（含别名）', () => {
   const merged = mod.collectDefaults({
     chromePath: '/x/chrome',

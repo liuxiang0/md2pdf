@@ -1,6 +1,8 @@
-# <center>md2pdf 自检样张<br>Markdown → HTML → CSS → Chromium → PDF</center>
+# md2pdf 自检样张
 
-<center>（用于验证标题、公式、表格、图片、分页、页眉页脚）</center>
+Markdown → HTML → CSS → Chromium → PDF
+
+（用于验证标题、公式、表格、图片、分页、页眉页脚）
 
 ## 一、公式
 
@@ -18,7 +20,7 @@ $$\bar{v}=\frac{v_0+v}{2}=\frac{x}{t}$$
 
 ### 模拟数学试卷
 
-**示例数学** &copy; <example@example.com>
+**示例数学** © sample@example.com
 
 #### 一、填空题（本大题共有 12 题，满分 54 分，第 1-6 题每题 4 分，第 7-12 题每题 5 分）
 
@@ -100,17 +102,17 @@ $\\[15em]$
 
 ## 三、图片
 
-小图（height=90px）：
+小图：
 
-<img src="pic.png" alt="" height="90px">
+![小图](pic.png)
 
 大图（默认宽度 100%）：
 
-<img src="pic.png" alt="">
+![大图](pic.png)
 
 缺失图片（应显示红色虚线框并告警）：
 
-<img src="not-exist.png" alt="">
+![缺失图片](not-exist.png)
 
 ## 四、答题留白
 

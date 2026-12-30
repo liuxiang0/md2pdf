@@ -12,8 +12,9 @@
     │     · $...$ / \(...\) 行内公式，$$...$$ / \[...\] 行间公式
     │       → KaTeX 服务端预渲染（输出 HTML + 内嵌字体）
     │     · 图片相对路径改写为 file:// 绝对 URL
-    │     · 单换行 / 行尾双空格 / <br> 均渲染为换行（选择题选项逐行写）
-    │     · <img height>、[[pagebreak]]、$\[7em\]$ 留白 等扩展
+    │     · 单换行 / 行尾双空格 / 行尾反斜杠均渲染为换行（选择题选项逐行写）
+    │     · ![alt](src) 图片、[[pagebreak]]、$\[7em\]$ 留白 等扩展
+    │     · 原始 HTML 默认转义不生效，可信文档需 --allow-html
     ▼
  文档 HTML（自包含，含 KaTeX CSS/字体与打印 CSS 变量）
     │  ② lib/template.js  注入 assets/print.css + KaTeX 样式
@@ -32,9 +33,9 @@
 | 能力 | 说明 |
 | --- | --- |
 | 中文排版 | 试卷样式：正文小四（12pt）/ 1.5 倍行距、英文优先 Times New Roman、中文宋体，标题黑体（h1 20pt 居中、h2 16pt 深蓝、h3 14pt），表格与图片样式针对中文试卷调校 |
-| 图片 | 支持 `<img src="img/1.png" height="150px">`，相对路径按 md 所在目录解析；整页扫描图自动缩放，单图不超过一页 |
+| 图片 | 标准语法 `![alt](img/1.png)`，相对路径按 md 所在目录解析；整页扫描图自动缩放，单图不超过一页。需要 `<img height>` 等原始 HTML 时加 `--allow-html`（默认关闭，防注入） |
 | 答题留白 | `$\[7em\]$`（LaTeX 换行留白写法）→ 精确 7em 空白的 CSS 块，可任意写 `\[12em\]` |
-| 换行控制 | 单换行、行尾双空格、行尾反斜杠、`<br>` 都渲染为换行（选择题 A./B./C./D. 逐行写即可）；`--no-soft-breaks` 可恢复「单换行并成空格」 |
+| 换行控制 | 单换行、行尾双空格、行尾反斜杠都渲染为换行（选择题 A./B./C./D. 逐行写即可）；`--no-soft-breaks` 可恢复「单换行并成空格」。输入里直接写 `<br>` 需 `--allow-html` |
 | 强分页 | `[[pagebreak]]` 或 `<!-- pagebreak -->` |
 | mermaid 流程图 | ` ```mermaid ` 代码块在无头 Chromium 里由 [mermaid](https://mermaid.js.org/) 渲染成 SVG 流程图（`graph`/`flowchart` 等）；中文标签随 PDF 嵌入，语法错误不中断转换，只在日志给出提示 |
 | 页眉页脚 | 左/右页眉、页码「第 x 页 / 共 y 页」，支持 `{page}`/`{total}` 占位符，可整体关闭 |
@@ -181,9 +182,13 @@ D. 选项丁
 
 $\\[7em]$            <!-- 7em 高空白（原 LaTeX 的 \[7em]，用于答题留白） -->
 
-支持HTML的嵌入图片方法：
+支持 markdown 标准图片语法：
 
-<img src="img/1.png" alt="" height="150px">   <!-- 保留 height 属性 -->
+![示例图](img/1.png)
+
+需要保留 `<img height>` 等原始 HTML 属性时，加 `--allow-html`（默认关闭，防止不可信文档注入脚本）：
+
+<img src="img/1.png" alt="" height="150px">   <!-- 仅 --allow-html 时生效 -->
 
 支持markdown简单表格：
 
@@ -293,7 +298,7 @@ dsh --profile web --dump-config-schema | grep -A3 md2pdf-cn
 - `input`（必填）要转换的 md 路径（相对会话工作目录或绝对路径）
 - `output` PDF 路径；省略则与 md 同目录同名
 - `title` / `subtitle`、`page_size`、`margin`、`header` / `header_right` / `footer`、`no_header` / `no_footer` / `no_page_numbers`
-- `body_font` / `heading_font` / `font_size` / `line_height` / `accent`、`keep_html`、`soft_breaks`、`scale`、`chrome`
+- `body_font` / `heading_font` / `font_size` / `line_height` / `accent`、`keep_html`、`allow_html`、`soft_breaks`、`scale`、`chrome`
 
 返回文本：PDF 路径、页数、耗时、告警（缺失图片、工作目录外路径等）。
 
@@ -318,7 +323,7 @@ profile 自己的 patch 层可以给这一行加配置（`cordis.patch.yml` 中�
 | `chromePath` | Chromium/Chrome 可执行文件；省略则自动探测（playwright 缓存 → 系统 Chrome）。支持 `~/...` |
 | `workDir` | 中间 HTML 的临时目录，默认 `<系统临时目录>/md2pdf-host`。支持 `~/...` |
 | `workspaceRoot` | 覆盖会话工作目录（一般不需要） |
-| `defaults`（或直接写在 `config` 顶层的同名键） | 每次调用 `md2pdf_convert` 的默认参数：`title`、`subtitle`、`page_size`、`margin`、`header`、`header_right`、`footer`、`no_header`、`no_footer`、`no_page_numbers`、`body_font`、`heading_font`、`font_size`、`line_height`、`accent`、`keep_html`、`soft_breaks`、`scale`、`chrome`。调用时显式给出的参数会覆盖这里的默认值 |
+| `defaults`（或直接写在 `config` 顶层的同名键） | 每次调用 `md2pdf_convert` 的默认参数：`title`、`subtitle`、`page_size`、`margin`、`header`、`header_right`、`footer`、`no_header`、`no_footer`、`no_page_numbers`、`body_font`、`heading_font`、`font_size`、`line_height`、`accent`、`keep_html`、`allow_html`、`soft_breaks`、`scale`、`chrome`。调用时显式给出的参数会覆盖这里的默认值 |
 
 改完 **必须重启 dsh 宿主**（`systemctl --user restart dsh-web`）才会重新加载配置；`cordis.patch.yml` 是启动时读取的。
 

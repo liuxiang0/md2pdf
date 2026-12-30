@@ -39,6 +39,7 @@ const HELP = `md2pdf —— Markdown → HTML → CSS → headless Chromium → 
 运行选项:
       --chrome <path>       Chromium/Chrome 可执行文件路径（也可用环境变量 MD2PDF_CHROME）
       --keep-html           保留中间生成的 HTML（同 .cache 目录）
+      --allow-html          允许原始 HTML 透传（默认关闭；仅对可信文档使用）
       --work-dir <dir>      中间文件目录（默认 md2pdf/.cache）
   -q, --quiet               静默
       --debug               打印调试信息
@@ -50,7 +51,8 @@ Markdown 扩展:
   · $$...$$ / \\[...\\]     行间 LaTeX 公式（块级居中）
   · $\\[7em]$             生成 7em 高的空白（原 LaTeX 的 \\[7em]，用于答题留白）
   · 换行                 单换行 / 行尾双空格 / 行尾反斜杠 / <br> 均生成换行（选择题选项逐行写即可）
-  · <img src="img/x.png" height="150px">  图片按原样插入
+  · ![alt](img/x.png)       图片（相对路径按 md 所在目录解析）
+  · <img src="img/x.png" height="150px">  原始 HTML 图片需加 --allow-html
   · [[pagebreak]]           强制分页
   · 标准 GFM 表格 / 删除线 / 自动链接
 `;
@@ -85,6 +87,7 @@ function parseArgv(argv) {
       case '--scale': opts.scale = Number(next()); break;
       case '--chrome': opts.chrome = next(); break;
       case '--keep-html': opts.keepHtml = true; break;
+      case '--allow-html': opts.allowHtml = true; break;
       case '--work-dir': opts.workDir = next(); break;
       case '-q': case '--quiet': opts.quiet = true; break;
       case '--debug': opts.debug = true; break;
